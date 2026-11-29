@@ -1,9 +1,8 @@
 import { DISHES, QUESTIONS } from "../data/dishes.ts";
 import { MAX_QUESTIONS, stepGame } from "../engine/akinator.ts";
-import type { AnswerHistory, AnswerValue } from "../types/game.ts";
+import { ANSWER_SCALE, type AnswerHistory } from "../types/game.ts";
 import {
   stepRequestSchema,
-  type AnswerLabel,
   type ErrorCode,
   type ErrorResponse,
   type StepResponse,
@@ -14,16 +13,8 @@ export interface PlayStepOutput {
   body: StepResponse | ErrorResponse;
 }
 
-// 回答ラベルからエンジンの数値スケールへの変換（サーバー内だけで使う）
-const ANSWER_VALUES: Record<AnswerLabel, AnswerValue> = {
-  yes: 1.0,
-  probably: 0.5,
-  neither: 0.0,
-  probably_not: -0.5,
-  no: -1.0,
-};
-
-function fail(code: ErrorCode, message: string): PlayStepOutput {
+/** 400 エラーのレスポンスを組み立てる。エラーボディの形はここだけで作る。 */
+export function fail(code: ErrorCode, message: string): PlayStepOutput {
   return { status: 400, body: { error: { code, message } } };
 }
 
@@ -59,7 +50,7 @@ export function playStep(rawBody: unknown): PlayStepOutput {
 
   const history: AnswerHistory[] = answers.map((a) => ({
     questionId: a.questionId,
-    answer: ANSWER_VALUES[a.answer],
+    answer: ANSWER_SCALE[a.answer],
   }));
   const result = stepGame(DISHES, QUESTIONS, history);
 

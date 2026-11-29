@@ -10,7 +10,7 @@
 
 ## 現状
 
-- 推定エンジン（`src/engine/`）、料理と質問のデータ（`src/data/`）、テストがあります。画面は Next.js の最小構成（`src/app/`）だけで、DB の接続と API はまだありません。CI もまだありません。
+- 推定エンジン（`src/engine/`）、料理と質問のデータ（`src/data/`）、テストがあります。画面は Next.js の最小構成（`src/app/`）だけで、ゲーム API（`POST /api/game/step`、ADR 0009）はありますが、DB の接続はまだありません。CI もまだありません。
 - 技術スタックは、実行環境が Vercel、DB が Turso、画面と API が Next.js（React）、言語が TypeScript、機械学習も TypeScript（学習はローカル）、開発環境の統一が mise です。ORM など、その他は未確定です。
 
 ## コマンド

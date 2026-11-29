@@ -28,7 +28,7 @@ function playUntilResult(answer: string): Body {
 
 // 実データで、8問の回答後に1位の確率がエンジンの「定まらない」しきい値以下になる履歴。
 // neither を8回返すだけでは1位が十分高く、ランダム選出にはならない。
-const INDECISIVE_HISTORY = [
+const INDECISIVE_ANSWERS = [
   { questionId: "q_don", answer: "probably" },
   { questionId: "q_vege", answer: "probably_not" },
   { questionId: "q_noodle", answer: "neither" },
@@ -94,7 +94,7 @@ describe("playStep: Result responses", () => {
 
   it("sets isRandomPick to true and returns 3 distinct Dishes when the Answers don't single out any Dish", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.25);
-    const res = step({ answers: INDECISIVE_HISTORY });
+    const res = step({ answers: INDECISIVE_ANSWERS });
     expect(res.status).toBe(200);
     expect(res.body.type).toBe("result");
     expect(res.body.isRandomPick).toBe(true);

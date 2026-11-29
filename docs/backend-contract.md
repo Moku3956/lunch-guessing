@@ -1,6 +1,6 @@
 # Backend contract: Game API
 
-This is the contract between the frontend and the backend for playing a Game. It lets you build screens without reading server code. Terms follow [GLOSSARY.md](../GLOSSARY.md). The decision behind the shape is in [ADR 0009](adr/0009-stateless-game-api.md).
+This is the contract between the frontend and the backend for playing a Game. It lets you build screens without reading server code. Terms (Game, Answer, Dish, Result, Match and so on) follow the project glossary, which lives outside this repo. The decision behind the shape is in [ADR 0009](adr/0009-stateless-game-api.md).
 
 **Source of truth:** the Zod schemas in `src/api/game-schema.ts`. The TypeScript types are derived from them and can be imported from the same file. If this doc and the schemas disagree, the schemas win. Please fix the doc.
 
@@ -165,7 +165,7 @@ Response (200):
 
 ### Undecided Result (`isRandomPick: true`)
 
-When the Answers do not narrow the Dishes down, the Result can come back with `isRandomPick: true`. The three Dishes are then picked at random and have equal Match values. Which Answer histories lead to this is still being checked, so do not rely on a specific history. A history of `"neither"` Answers is one that was seen to do it, but treat that as an example only.
+When the Answers do not narrow the Dishes down, the Result can come back with `isRandomPick: true`. The three Dishes are then picked at random and have equal Match values. This happens when the Answers leave no Dish clearly ahead, for example a mixed set of Answers that pull in different directions (see `INDECISIVE_ANSWERS` in `src/api/game.test.ts`). Do not rely on a specific set of Answers to trigger it. Answering `"neither"` to every Question does not do it.
 
 Possible response (200):
 

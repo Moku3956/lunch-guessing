@@ -2,14 +2,14 @@ import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { DISHES, QUESTIONS } from "../data/dishes.ts";
 import { MAX_QUESTIONS, stepGame } from "./akinator.ts";
-import type { AnswerHistory, AnswerValue } from "../types/game.ts";
+import { ANSWER_SCALE, type AnswerHistory, type AnswerValue } from "../types/game.ts";
 
 const ANSWER_MAP: Record<string, AnswerValue> = {
-  "1": 1.0,
-  "2": 0.5,
-  "3": 0.0,
-  "4": -0.5,
-  "5": -1.0,
+  "1": ANSWER_SCALE.yes,
+  "2": ANSWER_SCALE.probably,
+  "3": ANSWER_SCALE.neither,
+  "4": ANSWER_SCALE.probably_not,
+  "5": ANSWER_SCALE.no,
 };
 
 const MEDALS = ["🥇", "🥈", "🥉"];

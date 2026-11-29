@@ -16,13 +16,15 @@ export const stepRequestSchema = z.object({
 export const questionResponseSchema = z.object({
   type: z.literal("question"),
   question: z.object({ id: z.string(), text: z.string() }),
-  maxQuestions: z.number(),
+  maxQuestions: z.number().int().positive(),
 });
 
 export const resultResponseSchema = z.object({
   type: z.literal("result"),
   isRandomPick: z.boolean(),
-  dishes: z.array(z.object({ id: z.string(), name: z.string(), match: z.number() })),
+  dishes: z
+    .array(z.object({ id: z.string(), name: z.string(), match: z.number().int().min(0).max(100) }))
+    .length(3),
 });
 
 export const errorCodeSchema = z.enum([
