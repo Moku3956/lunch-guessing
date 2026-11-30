@@ -10,7 +10,7 @@
 
 ## 現状
 
-- 推定エンジン（`src/engine/`）、料理と質問のデータ（`src/data/`）、テストがあります。画面は Next.js の最小構成（`src/app/`）だけで、DB の接続と API はまだありません。CI もまだありません。
+- 推定エンジン（`src/engine/`）、料理と質問のデータ（`src/data/`）、テストがあります。画面は Next.js の最小構成（`src/app/`）だけで、DB の接続と API はまだありません。CI は GitHub Actions で実行します。
 - 技術スタックは、実行環境が Vercel、DB が Turso、画面と API が Next.js（React）、言語が TypeScript、機械学習も TypeScript（学習はローカル）、開発環境の統一が mise です。ORM など、その他は未確定です。
 
 ## コマンド
@@ -46,5 +46,6 @@ Node と pnpm のバージョンは `mise.toml` で揃えます（Node 22、pnpm
 
 ## ステータスチェック
 
-- `main` では `ci` というチェックが必須ですが、これを報告するワークフローはまだありません。
+- CI は `.github/workflows/ci.yml` で、`stage` と `main` 向けの PR と、`stage` への push で実行されます。ジョブ `ci` で、型チェック、テスト、ビルドを順に実行します。
+- `main` では、このジョブ `ci` が必須のチェックです。ジョブ名を変えると `main` にマージできなくなるので、変えないでください。
 - `stage` に必須チェックはありません。技術スタックが決まって CI を導入するときに設定します。
