@@ -1,0 +1,76 @@
+.viewport {
+  display: flex;
+  justify-content: center;
+  background: #fff;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: 402px;
+  aspect-ratio: 402 / 874;
+  container-type: inline-size;
+}
+
+.content {
+  --unit: 1px;
+
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--unit) * 130) calc(var(--unit) * 28)
+    calc(var(--unit) * 110);
+}
+
+@container (width < 402px) {
+  .content {
+    --unit: calc(100cqw / 402);
+  }
+}
+
+.title {
+  flex-shrink: 0;
+  width: 100%;
+  height: calc(var(--unit) * 104);
+  margin: 0;
+  color: #29432c;
+  font-size: 0;
+  font-weight: 900;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.dinner {
+  display: block;
+  font-size: calc(var(--unit) * 43);
+}
+
+.name {
+  display: block;
+  /* Figma の混在サイズテキストの2行目にベースラインを合わせる。 */
+  margin-top: calc(var(--unit) * -2);
+  font-size: calc(var(--unit) * 31);
+  white-space: nowrap;
+}
+
+.startButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: calc(var(--unit) * 62);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--unit) * 31);
+  background: #29432c;
+  color: #fafbef;
+  font-family: inherit;
+  font-size: calc(var(--unit) * 20);
+  font-weight: 700;
+  line-height: 1.55;
+}

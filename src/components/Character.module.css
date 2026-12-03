@@ -1,0 +1,61 @@
+.character {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--unit, 1px) * 300);
+  aspect-ratio: 300 / 270;
+  overflow: hidden;
+}
+
+.layer {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+
+.floatingSparkles {
+  left: calc(100% * 27.5 / 300);
+  top: calc(100% * 31.5 / 270);
+  width: 66%;
+}
+
+.steam {
+  left: calc(100% * 177.20009 / 300);
+  top: calc(100% * 48 / 270);
+  width: calc(100% * 13.8337 / 300);
+}
+
+.bowlArms {
+  left: calc(100% * 41.43756 / 300);
+  top: calc(100% * 155.75 / 270);
+  width: calc(100% * 220.812 / 300);
+}
+
+.rice {
+  left: calc(100% * 53.86111 / 300);
+  top: calc(100% * 87.52228 / 270);
+  width: calc(100% * 184.798 / 300);
+}
+
+.wizardHat {
+  left: calc(100% * 68.36778 / 300);
+  top: calc(100% * 27.30556 / 270);
+  width: calc(100% * 101.736 / 300);
+}
+
+.riceBowl {
+  left: calc(100% * 54.75 / 300);
+  top: calc(100% * 142.19771 / 270);
+  width: calc(100% * 182.5 / 300);
+}
+
+.magicWand {
+  left: calc(100% * 241.25 / 300);
+  top: calc(100% * 76.25 / 270);
+  width: calc(100% * 43.5001 / 300);
+}
+
+.wandHoldingHand {
+  left: calc(100% * 240.96889 / 300);
+  top: calc(100% * 154.3634 / 270);
+  width: calc(100% * 19.0303 / 300);
+}
