@@ -1,10 +1,18 @@
 import styles from "./Background.module.css";
 
-export default function Background() {
+export default function Background({
+  variant = "title",
+}: {
+  variant?: "title" | "question";
+}) {
   return (
     <img
       className={styles.background}
-      src="/titlepage/background.svg"
+      src={
+        variant === "question"
+          ? "/questionscreen/background.svg"
+          : "/titlepage/background.svg"
+      }
       width={402}
       height={874}
       alt=""
