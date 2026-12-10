@@ -1,4 +1,5 @@
 import { Zen_Maru_Gothic } from "next/font/google";
+import Link from "next/link";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
 import styles from "./TitlePage.module.css";
@@ -20,9 +21,9 @@ export default function TitlePage() {
             <span className={styles.name}>アキネーター（仮）</span>
           </h1>
           <Character />
-          <button className={styles.startButton} type="button">
+          <Link className={styles.startButton} href="/question">
             はじめる
-          </button>
+          </Link>
         </div>
       </div>
     </main>

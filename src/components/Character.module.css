@@ -6,6 +6,10 @@
   overflow: hidden;
 }
 
+.question {
+  width: calc(var(--unit, 1px) * 288);
+}
+
 .layer {
   position: absolute;
   display: block;

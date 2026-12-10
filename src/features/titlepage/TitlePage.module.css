@@ -73,4 +73,5 @@
   font-size: calc(var(--unit) * 20);
   font-weight: 700;
   line-height: 1.55;
+  text-decoration: none;
 }

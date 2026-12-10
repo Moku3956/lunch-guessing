@@ -11,14 +11,32 @@ const layers = [
   { name: "wand-holding-hand", className: styles.wandHoldingHand },
 ];
 
-export default function Character() {
+export default function Character({
+  variant = "title",
+}: {
+  variant?: "title" | "question";
+}) {
+  const visibleLayers = layers.filter(
+    (layer) =>
+      variant === "title" ||
+      !["bowl-arms", "magic-wand", "wand-holding-hand"].includes(layer.name),
+  );
+
   return (
-    <div className={styles.character} role="img" aria-label="ごはんの魔法使い">
-      {layers.map((layer) => (
+    <div
+      className={
+        variant === "question"
+          ? `${styles.character} ${styles.question}`
+          : styles.character
+      }
+      role="img"
+      aria-label="ごはんの魔法使い"
+    >
+      {visibleLayers.map((layer) => (
         <img
           className={`${styles.layer} ${layer.className}`}
           key={layer.name}
-          src={`/titlepage/${layer.name}.svg`}
+          src={`/${variant === "question" ? "questionscreen" : "titlepage"}/${layer.name}.svg`}
           alt=""
           draggable={false}
         />
