@@ -6,7 +6,7 @@ import {
   type ErrorCode,
   type ErrorResponse,
   type StepResponse,
-} from "./game-schema.ts";
+} from "../schemas/game.ts";
 
 export interface PlayStepOutput {
   status: 200 | 400;

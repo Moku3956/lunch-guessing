@@ -23,3 +23,4 @@
 | [0008](0008-use-pnpm.md) | パッケージマネージャーに pnpm を使う | 承認済み |
 | [0009](0009-stateless-game-api.md) | ゲーム API をステートレスにし、推定エンジンはサーバーで動かす | 承認済み |
 | [0010](0010-separate-frontend-directories.md) | フロントエンドを app・components・features に分ける | 承認済み |
+| [0011](0011-separate-schemas-and-server-directories.md) | 通信の形を schemas、サーバーの処理を server に置く | 承認済み |

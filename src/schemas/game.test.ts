@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../data/dishes.ts";
 import { MAX_QUESTIONS } from "../engine/akinator.ts";
-import { playStep } from "./game.ts";
-import { resultResponseSchema, questionResponseSchema, stepResponseSchema } from "./game-schema.ts";
+import { playStep } from "../server/game.ts";
+import { resultResponseSchema, questionResponseSchema, stepResponseSchema } from "./game.ts";
 
 const dish = (match: number) => ({ id: "a", name: "A", match });
 
