@@ -1,4 +1,4 @@
-import { fail, playStep } from "../../../../api/game.ts";
+import { fail, playStep } from "../../../../server/game.ts";
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;

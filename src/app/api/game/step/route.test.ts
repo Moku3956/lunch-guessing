@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorResponseSchema } from "../../../../api/game-schema.ts";
+import { errorResponseSchema } from "../../../../schemas/game.ts";
 import { POST } from "./route.ts";
 
 describe("POST /api/game/step", () => {
