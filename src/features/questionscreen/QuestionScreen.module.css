@@ -117,7 +117,8 @@
   transition: background-color 120ms, color 120ms;
 }
 
-.answer:active {
+.answer:active,
+.answer[data-selected="true"] {
   background: #29432c;
   color: #fafbef;
 }
