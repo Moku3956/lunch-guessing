@@ -2,6 +2,7 @@
 
 import { Zen_Maru_Gothic } from "next/font/google";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
@@ -13,8 +14,36 @@ const zenMaruGothic = Zen_Maru_Gothic({
   display: "swap",
 });
 
+const answers = ["はい", "どちらでも", "いいえ"] as const;
+const questionText = "質問文";
+const lastQuestion = 8;
+
+type QuestionStep = {
+  text: string;
+  answer?: (typeof answers)[number];
+};
+
 export default function QuestionScreen() {
-  const [questionNumber, setQuestionNumber] = useState(1);
+  const router = useRouter();
+  const [steps, setSteps] = useState<QuestionStep[]>([{ text: questionText }]);
+  const questionNumber = steps.length;
+  const currentStep = steps[questionNumber - 1];
+
+  function answerQuestion(answer: (typeof answers)[number]) {
+    setSteps((previous) => {
+      const answered = [
+        ...previous.slice(0, -1),
+        { ...previous[previous.length - 1], answer },
+      ];
+      return previous.length === lastQuestion
+        ? answered
+        : [...answered, { text: questionText }];
+    });
+
+    if (questionNumber === lastQuestion) {
+      router.push("/result");
+    }
+  }
 
   return (
     <main className={styles.viewport}>
@@ -28,7 +57,7 @@ export default function QuestionScreen() {
             })}
           </h1>
           <div className={styles.question}>
-            <p>質問文</p>
+            <p>{currentStep.text}</p>
           </div>
           <div className={styles.characterCircle}>
             <div className={styles.characterPosition}>
@@ -36,12 +65,16 @@ export default function QuestionScreen() {
             </div>
           </div>
           <div className={styles.answers}>
-            {["はい", "どちらでも", "いいえ"].map((answer) => (
+            {answers.map((answer) => (
               <button
                 className={styles.answer}
                 key={answer}
                 type="button"
-                onClick={() => setQuestionNumber((number) => number + 1)}
+                data-selected={currentStep.answer === answer}
+                aria-label={
+                  currentStep.answer === answer ? `${answer}（前回の回答）` : undefined
+                }
+                onClick={() => answerQuestion(answer)}
               >
                 {answer}
               </button>
@@ -55,7 +88,7 @@ export default function QuestionScreen() {
             <button
               className={styles.back}
               type="button"
-              onClick={() => setQuestionNumber((number) => number - 1)}
+              onClick={() => setSteps((previous) => previous.slice(0, -1))}
             >
               ← 1つ戻る
             </button>
