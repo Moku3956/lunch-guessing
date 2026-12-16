@@ -1,15 +1,5 @@
-import { createDbClient } from "../../../../server/db/client.ts";
 import { fail, playStep } from "../../../../server/game.ts";
-import { createLibsqlGameStore } from "../../../../server/store/libsql-game-store.ts";
-import type { GameStore } from "../../../../server/store/game-store.ts";
-
-let store: GameStore | undefined;
-
-/** libsql の store は初回リクエストで作り、以降は使い回す。 */
-function getStore(): GameStore {
-  store ??= createLibsqlGameStore(createDbClient());
-  return store;
-}
+import { getStore } from "../../../../server/store/default-store.ts";
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
