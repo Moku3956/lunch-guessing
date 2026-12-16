@@ -51,6 +51,9 @@ pnpm test
 | `pnpm typecheck` | 型チェック |
 | `pnpm test` | テストを実行（Vitest） |
 | `pnpm play` | 推定エンジンをターミナルで試す |
+| `pnpm db:migrate` | DB のマイグレーションを適用（`TURSO_DATABASE_URL` 未設定ならローカルの `local.db`） |
+| `pnpm train <ファイルまたはディレクトリ>...` | JSONL から Guesser を学習してモデルを更新し、Accuracy を表示。変更がなければモデルを書かない（`--model <path>`、`--last-choice-id <n>`） |
+| `pnpm export-choices --out <ディレクトリ>` | 新しい Choice を DB から JSONL にエクスポート（出力先はリポジトリ外のみ） |
 
 ## 週次の学習（GitHub Action）
 

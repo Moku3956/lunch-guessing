@@ -228,7 +228,7 @@ Content-Type: application/json
 リクエスト（結果の例の `gameId` と、その結果に含まれる料理を使います）:
 
 ```json
-{ "gameId": "0ff49bf7-c2e0-4f0a-922a-def0b31a4f41", "dishId": "tonjiru" }
+{ "gameId": "3f2b8c1e-9d4a-4e5b-8a6c-1d2e3f4a5b6c", "dishId": "kakeudon" }
 ```
 
 レスポンス: HTTP 204（ボディなし）
