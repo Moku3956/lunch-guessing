@@ -2,6 +2,7 @@ import { QUESTIONS } from "../data/dishes.ts";
 import { getDishes } from "./model.ts";
 import { MAX_QUESTIONS, stepGame } from "../engine/akinator.ts";
 import { ANSWER_SCALE, type AnswerHistory } from "../types/game.ts";
+import type { GameStore } from "./store/game-store.ts";
 import {
   stepRequestSchema,
   type ErrorCode,
@@ -23,7 +24,7 @@ export function fail(code: ErrorCode, message: string): PlayStepOutput {
  * リクエストボディ（未検証）を受け取り、ステータスコードとレスポンスボディを返す。
  * ゲームのロジックはすべてここにある。HTTP には依存しない。
  */
-export function playStep(rawBody: unknown): PlayStepOutput {
+export async function playStep(rawBody: unknown, store: GameStore): Promise<PlayStepOutput> {
   const parsed = stepRequestSchema.safeParse(rawBody);
   if (!parsed.success) {
     const message = parsed.error.issues
@@ -66,16 +67,30 @@ export function playStep(rawBody: unknown): PlayStepOutput {
     };
   }
 
+  const dishes = result.topDishes.map((r) => ({
+    id: r.dish.id,
+    name: r.dish.name,
+    match: r.matchRate,
+  }));
+
+  let gameId: string | null = null;
+  try {
+    gameId = await store.saveGame({
+      answers,
+      resultDishIds: dishes.map((d) => d.id),
+      isRandomPick: result.isRandomPick,
+    });
+  } catch (error) {
+    console.error("failed to save Game", error);
+  }
+
   return {
     status: 200,
     body: {
       type: "result",
+      gameId,
       isRandomPick: result.isRandomPick,
-      dishes: result.topDishes.map((r) => ({
-        id: r.dish.id,
-        name: r.dish.name,
-        match: r.matchRate,
-      })),
+      dishes,
     },
   };
 }

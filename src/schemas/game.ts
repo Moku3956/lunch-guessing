@@ -21,6 +21,7 @@ export const questionResponseSchema = z.object({
 
 export const resultResponseSchema = z.object({
   type: z.literal("result"),
+  gameId: z.uuid().nullable(),
   isRandomPick: z.boolean(),
   dishes: z
     .array(z.object({ id: z.string(), name: z.string(), match: z.number().int().min(0).max(100) }))
