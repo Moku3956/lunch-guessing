@@ -13,6 +13,11 @@ export const stepRequestSchema = z.object({
   ),
 });
 
+export const choiceRequestSchema = z.object({
+  gameId: z.uuid(),
+  dishId: z.string(),
+});
+
 export const questionResponseSchema = z.object({
   type: z.literal("question"),
   question: z.object({ id: z.string(), text: z.string() }),
@@ -33,6 +38,9 @@ export const errorCodeSchema = z.enum([
   "unknown_question",
   "duplicate_question",
   "too_many_answers",
+  "dish_not_in_result",
+  "unknown_game",
+  "choice_already_made",
 ]);
 
 export const errorResponseSchema = z.object({
@@ -43,6 +51,7 @@ export const stepResponseSchema = z.union([questionResponseSchema, resultRespons
 
 export type AnswerLabel = z.infer<typeof answerLabelSchema>;
 export type StepRequest = z.infer<typeof stepRequestSchema>;
+export type ChoiceRequest = z.infer<typeof choiceRequestSchema>;
 export type QuestionResponse = z.infer<typeof questionResponseSchema>;
 export type ResultResponse = z.infer<typeof resultResponseSchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
