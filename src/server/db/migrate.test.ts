@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createClient } from "@libsql/client";
-import { runMigrations } from "./migrate";
+import { runMigrations } from "./migrate.ts";
 
 describe("runMigrations", () => {
   it("is safe to run twice", async () => {

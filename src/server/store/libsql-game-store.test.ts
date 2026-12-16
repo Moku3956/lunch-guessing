@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestStore } from "./test-store";
-import type { NewGame } from "./game-store";
+import { createTestStore } from "./test-store.ts";
+import type { NewGame } from "./game-store.ts";
 
 const game: NewGame = {
   answers: [

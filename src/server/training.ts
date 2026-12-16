@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { calculateProbabilities } from "../engine/akinator.ts";
 import { DISHES, QUESTIONS } from "../data/dishes.ts";
-import { answerLabelSchema } from "../schemas/game.ts";
+import { savedAnswerSchema } from "../schemas/game.ts";
 import type { AccuracyEntry, Model } from "../schemas/model.ts";
-import { ANSWER_SCALE, type AnswerHistory, type Dish, type Question } from "../types/game.ts";
+import { ANSWER_SCALE, type Dish, type Question } from "../types/game.ts";
+import { findAnswerProblems, toAnswerHistory } from "./answers.ts";
 import { mergeModel } from "./model.ts";
 
 /** シードの値が「何ゲーム分」の重みを持つか。 */
@@ -34,7 +35,7 @@ export type TrainResult =
   | { errors: TrainingError[] };
 
 const recordSchema = z.object({
-  answers: z.array(z.object({ questionId: z.string(), answer: answerLabelSchema })),
+  answers: z.array(savedAnswerSchema),
   dishId: z.string(),
 });
 type TrainingRecord = z.infer<typeof recordSchema>;
@@ -65,11 +66,10 @@ function parseFile(
 
     const problems: string[] = [];
     if (record.answers.length === 0) problems.push("answers が空です");
-    const seen = new Set<string>();
-    for (const { questionId } of record.answers) {
-      if (!questionIds.has(questionId)) problems.push(`未知の Question: ${questionId}`);
-      else if (seen.has(questionId)) problems.push(`Question が重複しています: ${questionId}`);
-      seen.add(questionId);
+    for (const p of findAnswerProblems(record.answers, questionIds)) {
+      problems.push(
+        p.kind === "unknown_question" ? `未知の Question: ${p.questionId}` : `Question が重複しています: ${p.questionId}`,
+      );
     }
     if (!dishIds.has(record.dishId)) problems.push(`未知の Dish: ${record.dishId}`);
     if (problems.length > 0) return fail(problems.join(" / "));
@@ -83,11 +83,7 @@ function measureAccuracy(dishes: Dish[], records: TrainingRecord[], source: stri
   let top1 = 0;
   let top3 = 0;
   for (const record of records) {
-    const history: AnswerHistory[] = record.answers.map((a) => ({
-      questionId: a.questionId,
-      answer: ANSWER_SCALE[a.answer],
-    }));
-    const probabilities = calculateProbabilities(dishes, history);
+    const probabilities = calculateProbabilities(dishes, toAnswerHistory(record.answers));
     // 確率の降順。同率はシードの並び順（安定ソート）。
     const ranked = dishes.map((d) => d.id).sort((x, y) => probabilities[y] - probabilities[x]);
     const rank = ranked.indexOf(record.dishId);

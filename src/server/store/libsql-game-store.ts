@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Client } from "@libsql/client";
-import type { GameStore, NewGame, SavedGame } from "./game-store";
+import type { GameStore, NewGame, SavedGame } from "./game-store.ts";
 
 function isUniqueViolation(e: unknown): boolean {
   return e instanceof Error && /UNIQUE constraint failed/i.test(e.message);

@@ -1,9 +1,5 @@
-import type { AnswerLabel } from "@/schemas/game";
+import type { SavedAnswer } from "../../schemas/game.ts";
 
-export interface SavedAnswer {
-  questionId: string;
-  answer: AnswerLabel;
-}
 
 export interface NewGame {
   answers: SavedAnswer[];
