@@ -19,8 +19,9 @@
 | [0004](0004-use-hono-and-react.md) | アプリを Hono、React、TypeScript で構成する | 廃止（0006 に置き換え） |
 | [0005](0005-use-vercel-and-turso.md) | 実行環境に Vercel、DB に Turso を使う | 承認済み |
 | [0006](0006-use-nextjs-react-typescript.md) | アプリを Next.js、React、TypeScript で構成する | 承認済み |
-| [0007](0007-train-models-in-typescript.md) | 機械学習をすべて TypeScript で行い、学習はローカルで実行する | 承認済み |
+| [0007](0007-train-models-in-typescript.md) | 機械学習をすべて TypeScript で行い、学習はローカルで実行する | 廃止（0012 に置き換え） |
 | [0008](0008-use-pnpm.md) | パッケージマネージャーに pnpm を使う | 承認済み |
-| [0009](0009-stateless-game-api.md) | ゲーム API をステートレスにし、推定エンジンはサーバーで動かす | 承認済み |
+| [0009](0009-stateless-game-api.md) | ゲーム API をステートレスにし、推定エンジンはサーバーで動かす | 承認済み（一部を 0012 で変更） |
 | [0010](0010-separate-frontend-directories.md) | フロントエンドを app・components・features に分ける | 承認済み |
 | [0011](0011-separate-schemas-and-server-directories.md) | 通信の形を schemas、サーバーの処理を server に置く | 承認済み |
+| [0012](0012-collect-choices-and-train-incrementally.md) | プレイヤーの選択を集め、定期実行で少しずつ学習する | 承認済み |

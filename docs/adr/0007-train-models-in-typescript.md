@@ -1,6 +1,6 @@
 # 0007: 機械学習をすべて TypeScript で行い、学習はローカルで実行する
 
-- ステータス: 承認済み
+- ステータス: 廃止（[0012](0012-collect-choices-and-train-incrementally.md) に置き換え）
 - 日付: 2026-11-23
 
 ## 背景
