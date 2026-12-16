@@ -7,6 +7,7 @@ import { stepGame } from "../engine/akinator.ts";
 import { loadDishes, mergeModel } from "./model.ts";
 import { modelSchema } from "../schemas/model.ts";
 import { playStep } from "./game.ts";
+import { createTestStore } from "./store/test-store.ts";
 
 describe("mergeModel", () => {
   it("returns the seed values for an empty model", () => {
@@ -62,7 +63,7 @@ describe("loadDishes", () => {
 });
 
 describe("playStep with no committed model file", () => {
-  it("still plays", () => {
-    expect(playStep({ answers: [] }).status).toBe(200);
+  it("still plays", async () => {
+    expect((await playStep({ answers: [] }, await createTestStore())).status).toBe(200);
   });
 });
