@@ -36,10 +36,20 @@ export function loadDishes(path: string = MODEL_PATH): Dish[] {
   return model ? mergeModel(DISHES, model) : DISHES;
 }
 
+/** 壊れたモデルファイルでゲームを止めない。エラーを記録してシードで続行する。 */
+export function loadDishesOrSeed(path: string = MODEL_PATH): Dish[] {
+  try {
+    return loadDishes(path);
+  } catch (error) {
+    console.error(`invalid model file, falling back to the seed: ${path}`, error);
+    return DISHES;
+  }
+}
+
 let cached: Dish[] | undefined;
 
 /** プロセス内で 1 度だけ読み込む版（playStep 用）。 */
 export function getDishes(): Dish[] {
-  cached ??= loadDishes();
+  cached ??= loadDishesOrSeed();
   return cached;
 }

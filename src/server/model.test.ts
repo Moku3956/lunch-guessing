@@ -1,10 +1,10 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DISHES, QUESTIONS } from "../data/dishes.ts";
 import { stepGame } from "../engine/akinator.ts";
-import { loadDishes, mergeModel } from "./model.ts";
+import { loadDishes, loadDishesOrSeed, mergeModel } from "./model.ts";
 import { modelSchema } from "../schemas/model.ts";
 import { playStep } from "./game.ts";
 import { createTestStore } from "./store/test-store.ts";
@@ -62,8 +62,21 @@ describe("loadDishes", () => {
   });
 });
 
+describe("loadDishesOrSeed", () => {
+  it("logs the error and falls back to the seed on an invalid model file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "model-"));
+    const path = join(dir, "model.json");
+    writeFileSync(path, "{not json");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(loadDishesOrSeed(path)).toBe(DISHES);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
 describe("playStep with no committed model file", () => {
   it("still plays", async () => {
-    expect((await playStep({ answers: [] }, await createTestStore())).status).toBe(200);
+    const store = await createTestStore();
+    expect((await playStep({ answers: [] }, () => store)).status).toBe(200);
   });
 });

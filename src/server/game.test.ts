@@ -18,7 +18,7 @@ afterEach(() => {
 type Body = Record<string, any>;
 
 async function step(body: unknown, s: GameStore = store): Promise<{ status: number; body: Body }> {
-  const out = await playStep(body, s);
+  const out = await playStep(body, () => s);
   return { status: out.status, body: out.body as Body };
 }
 

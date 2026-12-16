@@ -58,7 +58,8 @@ export async function recordChoice(rawBody: unknown, store: GameStore): Promise<
  * リクエストボディ（未検証）を受け取り、ステータスコードとレスポンスボディを返す。
  * ゲームのロジックはすべてここにある。HTTP には依存しない。
  */
-export async function playStep(rawBody: unknown, store: GameStore): Promise<PlayStepOutput> {
+/** store は結果の保存時にだけ要る。作れなくても（保存失敗と同じく）ゲームは止めない。 */
+export async function playStep(rawBody: unknown, getStore: () => GameStore): Promise<PlayStepOutput> {
   const parsed = stepRequestSchema.safeParse(rawBody);
   if (!parsed.success) {
     const message = parsed.error.issues
@@ -109,7 +110,7 @@ export async function playStep(rawBody: unknown, store: GameStore): Promise<Play
 
   let gameId: string | null = null;
   try {
-    gameId = await store.saveGame({
+    gameId = await getStore().saveGame({
       answers,
       resultDishIds: dishes.map((d) => d.id),
       isRandomPick: result.isRandomPick,
