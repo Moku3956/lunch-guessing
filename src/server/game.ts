@@ -1,4 +1,5 @@
-import { DISHES, QUESTIONS } from "../data/dishes.ts";
+import { QUESTIONS } from "../data/dishes.ts";
+import { getDishes } from "./model.ts";
 import { MAX_QUESTIONS, stepGame } from "../engine/akinator.ts";
 import { ANSWER_SCALE, type AnswerHistory } from "../types/game.ts";
 import {
@@ -52,7 +53,7 @@ export function playStep(rawBody: unknown): PlayStepOutput {
     questionId: a.questionId,
     answer: ANSWER_SCALE[a.answer],
   }));
-  const result = stepGame(DISHES, QUESTIONS, history);
+  const result = stepGame(getDishes(), QUESTIONS, history);
 
   if (!result.isFinished && result.nextQuestion) {
     return {
