@@ -11,7 +11,8 @@
     "test": "vitest run",
     "play": "node src/engine/cli.ts",
     "db:migrate": "node src/server/db/migrate-cli.ts",
-    "train": "node src/server/training-cli.ts"
+    "train": "node src/server/training-cli.ts",
+    "export-choices": "node src/server/choice-export-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
