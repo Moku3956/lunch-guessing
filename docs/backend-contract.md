@@ -11,9 +11,9 @@ POST /api/game/step
 Content-Type: application/json
 ```
 
-エンドポイントは 1 つだけで、ゲームの開始と続行の両方をこれで行います。
+ゲームの開始と続行は、このエンドポイントで行います。プレイヤーが料理を選んだこと（選択）の記録は、別のエンドポイント [`POST /api/game/choice`](#選択の送信) で行います。
 
-エンドポイントは**ステートレス**です。セッションもゲーム ID もなく、サーバーは何も保存しません。毎回、**そのゲームでこれまでに答えたすべての回答**を送ってください。ゲームを始めるときは空のリストを送ります。サーバーは、次の質問か結果のどちらかを返します。
+このエンドポイントは**ステートレス**です。セッションはなく、リクエストの間で状態を持ち回りません。結果を返すときだけ、サーバーはそのゲームを保存して `gameId` を返します（[結果](#結果)を参照）。毎回、**そのゲームでこれまでに答えたすべての回答**を送ってください。ゲームを始めるときは空のリストを送ります。サーバーは、次の質問か結果のどちらかを返します。
 
 リクエストボディ:
 
@@ -78,6 +78,45 @@ Content-Type: application/json
 | `unknown_question` | `questionId` が既知の質問でない |
 | `duplicate_question` | 同じ `questionId` が複数回ある |
 | `too_many_answers` | 回答の数が `maxQuestions` を超えている |
+
+## 選択の送信
+
+結果の画面でプレイヤーが料理を選んだら、その選択を記録します。
+
+```
+POST /api/game/choice
+Content-Type: application/json
+```
+
+リクエストボディ:
+
+```ts
+{ gameId: string; dishId: string }
+```
+
+- `gameId` は、結果に含まれていた `gameId`（UUID）です。
+- `dishId` は、そのゲームの結果に含まれていた 3 品のうち、選ばれた料理の `id` です。
+
+成功すると **HTTP 204** が返り、ボディはありません。JSON として読もうとしないでください。
+
+結果の `gameId` が `null` のときは、サーバーにゲームが保存されていないため、選択を送れません。選択ボタンを隠してください。
+
+**同じゲームへの 2 回目の選択は HTTP 409（`choice_already_made`）** になります。選択は 1 ゲームにつき 1 回だけ記録されます。409 は、たとえばボタンの二重タップで起こります。すでに記録済みという意味なので、エラーとしてプレイヤーに見せず、完了として扱って構いません。
+
+### エラー
+
+エラーのボディの形は、ゲームの API と同じです。`code` で分岐してください。`message` はデバッグ用で、プレイヤーに見せるものではありません。
+
+```ts
+{ error: { code: "invalid_request" | "unknown_game" | "dish_not_in_result" | "choice_already_made"; message: string } }
+```
+
+| HTTP | `code` | 発生する場合 |
+| --- | --- | --- |
+| 400 | `invalid_request` | ボディが正しい JSON でない、または `gameId` が UUID でない、`dishId` がないなど形が違う |
+| 404 | `unknown_game` | `gameId` に対応する保存されたゲームがない |
+| 400 | `dish_not_in_result` | `dishId` が、そのゲームの結果の 3 品のどれでもない |
+| 409 | `choice_already_made` | そのゲームには、すでに選択が記録されている |
 
 ## 例
 
@@ -183,6 +222,47 @@ Content-Type: application/json
   ]
 }
 ```
+
+### 選択の送信の例
+
+リクエスト（結果の例の `gameId` と、その結果に含まれる料理を使います）:
+
+```json
+{ "gameId": "0ff49bf7-c2e0-4f0a-922a-def0b31a4f41", "dishId": "tonjiru" }
+```
+
+レスポンス: HTTP 204（ボディなし）
+
+同じゲームにもう一度送ったとき（HTTP 409。完了として扱えます）:
+
+```json
+{ "error": { "code": "choice_already_made", "message": "this game already has a choice" } }
+```
+
+`dishId` が結果の 3 品にないとき（HTTP 400。リクエストの `dishId` は `"nope"`）:
+
+```json
+{ "error": { "code": "dish_not_in_result", "message": "dishId is not in this game's result: nope" } }
+```
+
+保存されたゲームがないとき（HTTP 404。リクエストの `gameId` は `00000000-0000-4000-8000-000000000000`）:
+
+```json
+{ "error": { "code": "unknown_game", "message": "no saved game: 00000000-0000-4000-8000-000000000000" } }
+```
+
+形が違うとき（HTTP 400。リクエストは `{ "gameId": "x" }`）:
+
+```json
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "gameId: Invalid UUID; dishId: Invalid input: expected string, received undefined"
+  }
+}
+```
+
+ボディが正しい JSON でないとき（HTTP 400）は、`message` が `"request body must be valid JSON"` の `invalid_request` です。
 
 ### エラー（400）
 
