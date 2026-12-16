@@ -1,0 +1,79 @@
+name: Train
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # 毎週月曜 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: train
+  cancel-in-progress: false
+
+env:
+  TRAIN_BRANCH: bot/training
+  MODEL_PATH: src/data/model.json
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: stage
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+
+      - name: Export new choices
+        id: export
+        run: pnpm export-choices --out "$RUNNER_TEMP/choices"
+
+      - name: Train
+        run: |
+          set -o pipefail
+          args=(training-data)
+          if [ "${{ steps.export.outputs.has_new }}" = "true" ]; then
+            args+=("${{ steps.export.outputs.file }}" --last-choice-id "${{ steps.export.outputs.last_choice_id }}")
+          fi
+          pnpm train "${args[@]}" | tee "$RUNNER_TEMP/accuracy.txt"
+
+      - name: Open or update pull request
+        run: |
+          if [ -z "$(git status --porcelain -- "$MODEL_PATH")" ]; then
+            echo "モデルに変更がないため PR は作りません"
+            exit 0
+          fi
+          {
+            echo "週次の学習結果です。マージするとモデルがデプロイされます。"
+            echo
+            echo "## Accuracy"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/accuracy.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$TRAIN_BRANCH"
+          git add -- "$MODEL_PATH"
+          git commit -m "chore(model): 週次学習でモデルを更新"
+          git push --force origin "$TRAIN_BRANCH"
+
+          if [ -n "$(gh pr list --head "$TRAIN_BRANCH" --base stage --state open --json number --jq '.[0].number')" ]; then
+            gh pr edit "$TRAIN_BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base stage --head "$TRAIN_BRANCH" \
+              --title "chore(model): 週次学習でモデルを更新" \
+              --body-file "$RUNNER_TEMP/body.md"
+          fi
