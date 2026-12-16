@@ -52,9 +52,10 @@ Content-Type: application/json
 ### 結果
 
 ```ts
-{ type: "result"; isRandomPick: boolean; dishes: { id: string; name: string; match: number }[] }
+{ type: "result"; gameId: string | null; isRandomPick: boolean; dishes: { id: string; name: string; match: number }[] }
 ```
 
+- `gameId` は、サーバーがこのゲームを保存できたときの UUID です。保存に失敗したときは `null` で、結果（`dishes` など）はそのまま返ります。`null` のときは、選択を送れないので選択ボタンを隠してください。
 - `dishes` はちょうど 3 品で、順位順（1 位が先頭）です。
 - `match` は一致度で、0 から 100 のパーセントです。
 - `isRandomPick` は、ゲッサーが決めきれずに料理をランダムに選んだときに `true` になります。結果の画面でその旨を伝えられます。
@@ -154,6 +155,7 @@ Content-Type: application/json
 ```json
 {
   "type": "result",
+  "gameId": "3f2b8c1e-9d4a-4e5b-8a6c-1d2e3f4a5b6c",
   "isRandomPick": false,
   "dishes": [
     { "id": "kakeudon", "name": "かけうどん", "match": 97 },
@@ -172,6 +174,7 @@ Content-Type: application/json
 ```json
 {
   "type": "result",
+  "gameId": null,
   "isRandomPick": true,
   "dishes": [
     { "id": "jiro_ramen", "name": "二郎系ラーメン", "match": 33 },
