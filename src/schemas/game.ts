@@ -4,13 +4,14 @@ export const ANSWER_LABELS = ["yes", "probably", "neither", "probably_not", "no"
 
 export const answerLabelSchema = z.enum(ANSWER_LABELS);
 
+/** 1 つの回答。API・学習データ・保存済み Game で共通。 */
+export const savedAnswerSchema = z.object({
+  questionId: z.string(),
+  answer: answerLabelSchema,
+});
+
 export const stepRequestSchema = z.object({
-  answers: z.array(
-    z.object({
-      questionId: z.string(),
-      answer: answerLabelSchema,
-    }),
-  ),
+  answers: z.array(savedAnswerSchema),
 });
 
 export const choiceRequestSchema = z.object({
@@ -49,6 +50,7 @@ export const errorResponseSchema = z.object({
 
 export const stepResponseSchema = z.union([questionResponseSchema, resultResponseSchema]);
 
+export type SavedAnswer = z.infer<typeof savedAnswerSchema>;
 export type AnswerLabel = z.infer<typeof answerLabelSchema>;
 export type StepRequest = z.infer<typeof stepRequestSchema>;
 export type ChoiceRequest = z.infer<typeof choiceRequestSchema>;

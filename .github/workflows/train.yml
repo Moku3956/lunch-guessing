@@ -39,11 +39,15 @@ jobs:
         run: pnpm export-choices --out "$RUNNER_TEMP/choices"
 
       - name: Train
+        env:
+          HAS_NEW: ${{ steps.export.outputs.has_new }}
+          EXPORT_FILE: ${{ steps.export.outputs.file }}
+          LAST_CHOICE_ID: ${{ steps.export.outputs.last_choice_id }}
         run: |
           set -o pipefail
           args=(training-data)
-          if [ "${{ steps.export.outputs.has_new }}" = "true" ]; then
-            args+=("${{ steps.export.outputs.file }}" --last-choice-id "${{ steps.export.outputs.last_choice_id }}")
+          if [ "$HAS_NEW" = "true" ]; then
+            args+=("$EXPORT_FILE" --last-choice-id "$LAST_CHOICE_ID")
           fi
           pnpm train "${args[@]}" | tee "$RUNNER_TEMP/accuracy.txt"
 

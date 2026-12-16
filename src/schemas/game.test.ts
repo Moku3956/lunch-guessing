@@ -44,11 +44,11 @@ describe("response schemas follow the contract", () => {
 
   it("is satisfied by real playStep output", async () => {
     const store = await createTestStore();
-    const empty = await playStep({ answers: [] }, store);
+    const empty = await playStep({ answers: [] }, () => store);
     expect(stepResponseSchema.safeParse(empty.body).success).toBe(true);
     const full = await playStep({
       answers: QUESTIONS.slice(0, MAX_QUESTIONS).map((q) => ({ questionId: q.id, answer: "probably" })),
-    }, store);
+    }, () => store);
     expect(stepResponseSchema.safeParse(full.body).success).toBe(true);
   });
 });

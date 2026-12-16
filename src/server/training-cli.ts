@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { modelSchema } from "../schemas/model.ts";
 import { MODEL_PATH, readModel } from "./model.ts";
 import { train, type TrainingFile } from "./training.ts";
@@ -58,7 +58,12 @@ if ("errors" in result) {
 }
 
 const next = lastChoiceId === undefined ? result.model : { ...result.model, lastExportedChoiceId: lastChoiceId };
-writeFileSync(values.model, JSON.stringify(next, null, 2) + "\n");
+// 欠けているファイルは空モデルとして比べる。変化がなければ書かない（Action が空の PR を作らないように）。
+if (isDeepStrictEqual(next, model)) {
+  console.log("モデルに変更はありません");
+} else {
+  writeFileSync(values.model, JSON.stringify(next, null, 2) + "\n");
+}
 
 if (result.accuracy.length === 0) {
   console.log("新しいファイルはありません");
