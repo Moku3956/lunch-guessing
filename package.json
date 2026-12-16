@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "play": "node src/engine/cli.ts"
+    "play": "node src/engine/cli.ts",
+    "db:migrate": "node src/server/db/migrate-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

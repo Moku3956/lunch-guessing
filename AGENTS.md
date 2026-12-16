@@ -27,6 +27,7 @@ Node と pnpm のバージョンは `mise.toml` で揃えます（Node 22、pnpm
 | `pnpm typecheck` | 型チェック |
 | `pnpm test` | テストを実行（Vitest） |
 | `pnpm play` | 推定エンジンをターミナルで試す |
+| `pnpm db:migrate` | DB のマイグレーションを適用（`TURSO_DATABASE_URL` 未設定ならローカルの `local.db`） |
 
 ここにないコマンドは推測しないでください。追加したら、この表も更新してください。
 
