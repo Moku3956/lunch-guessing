@@ -54,5 +54,17 @@ export function createLibsqlGameStore(client: Client): GameStore {
         throw e;
       }
     },
+
+    async listChoicesAfter(afterChoiceId) {
+      const { rows } = await client.execute({
+        sql: "SELECT c.id, c.dish_id, g.answers FROM choices c JOIN games g ON g.id = c.game_id WHERE c.id > ? ORDER BY c.id ASC",
+        args: [afterChoiceId],
+      });
+      return rows.map((row) => ({
+        id: Number(row.id),
+        dishId: String(row.dish_id),
+        answers: JSON.parse(String(row.answers)),
+      }));
+    },
   };
 }
