@@ -6,6 +6,7 @@ import { getStore } from "@/server/infrastructure/default-store";
 import { createTestStore } from "@/server/infrastructure/test-store";
 import type { ResultResponse, SavedAnswer } from "@/schemas/game";
 import { GameClientError } from "./gameClient";
+import { createGameController } from "./gameController";
 import { HttpGameClient } from "./httpGameClient";
 
 vi.mock("@/server/infrastructure/default-store", () => ({ getStore: vi.fn() }));
@@ -185,4 +186,77 @@ describe("HttpGameClient の時間制限", () => {
     expect(error).toBeInstanceOf(GameClientError);
     expect(error).toHaveProperty("code", null);
   });
+});
+
+describe("Game controller と HttpGameClient（通信の失敗からの復帰）", () => {
+  const FAILURES: [string, typeof fetch][] = [
+    ["時間切れ", stalledFetch],
+    ["ネットワークの失敗", async () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["500", async () => new Response(HTML, { status: 500 })],
+    ["HTML の 200", async () => new Response(HTML, { status: 200 })],
+  ];
+
+  function startController() {
+    return createGameController(new HttpGameClient({ timeoutMs: 500 }), { thinkingMs: 0 });
+  }
+
+  beforeEach(async () => {
+    vi.mocked(getStore).mockReturnValue(await createTestStore());
+    vi.stubGlobal("fetch", fetchFromRoutes);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each(FAILURES)("step の%sは再送でき、同じ Answer を送り直す", async (_kind, failingFetch) => {
+    const game = startController();
+    await game.start();
+    await game.answer("yes");
+
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return sent.length === 1 ? failingFetch(path, init) : fetchFromRoutes(path, init);
+    });
+    await game.answer("no");
+    expect(game.getState()).toMatchObject({ status: "error", retryable: true });
+
+    await game.retry();
+    expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 3 });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({ answers: [{ answer: "yes" }, { answer: "no" }] });
+    expect(sent[1]).toEqual(sent[0]);
+  });
+
+  it.each(FAILURES)(
+    "choose の%sでは Result を残し、記録済みだった再試行は完了として扱う",
+    async (_kind, failingFetch) => {
+      const game = startController();
+      await game.start();
+      while (game.getState().status === "asking") await game.answer("yes");
+      const before = game.getState();
+      if (before.status !== "result") throw new Error("result expected");
+      const dishId = before.result.dishes[0].id;
+
+      // サーバーには記録されたが、応答が届かなかった場合
+      vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+        await fetchFromRoutes(path, init);
+        return failingFetch(path, init);
+      });
+      await game.choose(dishId);
+      expect(game.getState()).toEqual({ ...before, choice: { status: "failed", dishId } });
+
+      const statuses: number[] = [];
+      vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+        const response = await fetchFromRoutes(path, init);
+        statuses.push(response.status);
+        return response;
+      });
+      await game.choose(dishId);
+      expect(statuses).toEqual([409]);
+      expect(game.getState()).toEqual({ ...before, choice: { status: "chosen", dishId } });
+    },
+  );
 });
