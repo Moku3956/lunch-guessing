@@ -7,8 +7,8 @@ import { getGameClient } from "./getGameClient";
 import { createGameController, progressOf } from "./gameController";
 
 /** 1 つの Game を保持し、controller の状態を画面に描画する。リロードで新しい Game になる。 */
-export default function GameScreen() {
-  const [game] = useState(() => createGameController(getGameClient()));
+export default function GameScreen({ scenario }: { scenario?: string }) {
+  const [game] = useState(() => createGameController(getGameClient(scenario)));
   const state = useSyncExternalStore(game.subscribe, game.getState, game.getState);
 
   useEffect(() => {
@@ -39,7 +39,12 @@ export default function GameScreen() {
       return <ResultScreen dishes={state.result.dishes} onRestart={() => void game.restart()} />;
     case "error":
       return (
-        <QuestionScreen mode="error" progress={progressOf(state)} onRestart={() => void game.restart()} />
+        <QuestionScreen
+          mode="error"
+          progress={progressOf(state)}
+          onRetry={state.retryable ? () => void game.retry() : undefined}
+          onRestart={() => void game.restart()}
+        />
       );
   }
 }
