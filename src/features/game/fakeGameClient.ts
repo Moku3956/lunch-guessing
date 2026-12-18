@@ -1,4 +1,3 @@
-import { DISHES, QUESTIONS } from "@/data/dishes";
 import type { SavedAnswer, StepResponse } from "@/schemas/game";
 import { GameClientError, type GameClient } from "./gameClient";
 
@@ -7,9 +6,23 @@ const DEFAULT_LATENCY_MS = 400;
 // error シナリオで最初の送信が失敗する Answer の数（3 問目の回答）
 const ERROR_AT_ANSWER_COUNT = 3;
 const FIXED_GAME_ID = "00000000-0000-4000-8000-000000000001";
-// 固定順の Question。サーバーのエンジンはブラウザに持ち込まない（ADR 0009）。
-const QUESTION_ORDER = QUESTIONS.slice(0, MAX_QUESTIONS);
-const RESULT_DISH_IDS = ["curry", "karaage", "napolitan"];
+// 固定順の Question。料理の属性値やエンジンはブラウザに持ち込まない（ADR 0009）ので、
+// 共有データ（src/data/dishes.ts）は import せず、必要な id と文言だけここに持つ。
+const QUESTION_ORDER = [
+  { id: "q_spicy", text: "辛いもの、またはスパイスの効いたものがいい？" },
+  { id: "q_meat", text: "お肉をガッツリ食べたい？" },
+  { id: "q_warm", text: "温まりたい？" },
+  { id: "q_noodle", text: "麺類がいい？" },
+  { id: "q_chinese", text: "中華の気分？" },
+  { id: "q_junk", text: "こってりジャンキー・背徳感マシマシがいい？" },
+  { id: "q_don", text: "丼の気分？" },
+  { id: "q_bread", text: "パンがいい？" },
+];
+const RESULT_DISHES = [
+  { id: "curry", name: "カレー" },
+  { id: "karaage", name: "唐揚げ" },
+  { id: "napolitan", name: "ナポリタン" },
+];
 const RESULT_MATCHES = [86, 71, 54];
 
 // early シナリオで Result を返す Answer の数
@@ -22,15 +35,18 @@ function cannedResult(scenario?: FakeScenario): StepResponse {
     type: "result",
     gameId: scenario === "nosave" ? null : FIXED_GAME_ID,
     isRandomPick: scenario === "random",
-    dishes: RESULT_DISH_IDS.map((id, i) => {
-      const dish = DISHES.find((d) => d.id === id);
-      if (!dish) throw new Error(`unknown dish: ${id}`);
-      return { id: dish.id, name: dish.name, match: scenario === "random" ? RANDOM_MATCH : RESULT_MATCHES[i] };
-    }),
+    dishes: RESULT_DISHES.map(({ id, name }, i) => ({
+      id,
+      name,
+      match: scenario === "random" ? RANDOM_MATCH : RESULT_MATCHES[i],
+    })),
   };
 }
 
-export type FakeScenario = "error" | "choice409" | "early" | "random" | "nosave";
+/** 開発時に ?scenario= で選べるシナリオ。FakeScenario 型と getGameClient の検証の元。 */
+export const FAKE_SCENARIOS = ["error", "choice409", "early", "random", "nosave"] as const;
+
+export type FakeScenario = (typeof FAKE_SCENARIOS)[number];
 
 export type FakeGameClientOptions = {
   scenario?: FakeScenario;
@@ -42,7 +58,7 @@ export type FakeGameClientOptions = {
 export class FakeGameClient implements GameClient {
   private readonly scenario?: FakeScenario;
   private readonly latencyMs: number;
-  private errorSent = false;
+  private hasFailedOnce = false;
 
   constructor({ scenario, latencyMs = DEFAULT_LATENCY_MS }: FakeGameClientOptions = {}) {
     this.scenario = scenario;
@@ -51,8 +67,8 @@ export class FakeGameClient implements GameClient {
 
   async step(answers: SavedAnswer[]): Promise<StepResponse> {
     await new Promise((resolve) => setTimeout(resolve, this.latencyMs));
-    if (this.scenario === "error" && !this.errorSent && answers.length === ERROR_AT_ANSWER_COUNT) {
-      this.errorSent = true;
+    if (this.scenario === "error" && !this.hasFailedOnce && answers.length === ERROR_AT_ANSWER_COUNT) {
+      this.hasFailedOnce = true;
       throw new GameClientError(null, "fake network error");
     }
     const resultAt = this.scenario === "early" ? EARLY_AT_ANSWER_COUNT : MAX_QUESTIONS;
