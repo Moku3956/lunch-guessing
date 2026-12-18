@@ -39,6 +39,8 @@ pnpm --version  # 12.x
 pnpm test
 ```
 
+画面は実際のゲーム API とローカルの DB を使います。`pnpm dev` で「これにする」まで試すには、先に `pnpm db:migrate` を 1 回実行してください。
+
 `node -v` が v22 にならない場合は、`which node` でどこの node が使われているか確認してください。nvm が優先されていることがあります。
 
 ## コマンド

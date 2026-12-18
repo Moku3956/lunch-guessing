@@ -1,9 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DISHES, QUESTIONS } from "@/data/dishes";
 import { ANSWER_LABELS, errorCodeSchema, stepResponseSchema, type SavedAnswer } from "@/schemas/game";
 import { GameClientError, type GameClient } from "./gameClient";
 import { FakeGameClient, type FakeScenario } from "./fakeGameClient";
-import { getGameClient } from "./getGameClient";
 
 /** GameClient 経由で 8 問答え切って、各応答を集める。 */
 async function playThrough(client: GameClient) {
@@ -140,30 +139,5 @@ describe("FakeGameClient が持つ固定データ", () => {
         }
       }
     }
-  });
-});
-
-describe("getGameClient の scenario", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  async function failsAtThirdAnswer(client: GameClient) {
-    const answers: SavedAnswer[] = [];
-    for (let i = 0; i < 3; i++) {
-      const response = await client.step(answers).catch((e) => e);
-      if (response instanceof Error) return true;
-      if (response.type !== "question") return false;
-      answers.push({ questionId: response.question.id, answer: "yes" });
-    }
-    return (await client.step(answers).catch((e) => e)) instanceof Error;
-  }
-
-  it("開発時は scenario を効かせる", async () => {
-    vi.stubEnv("NODE_ENV", "development");
-    expect(await failsAtThirdAnswer(getGameClient("error"))).toBe(true);
-  });
-
-  it("本番ビルドでは scenario を無視する", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    expect(await failsAtThirdAnswer(getGameClient("error"))).toBe(false);
   });
 });

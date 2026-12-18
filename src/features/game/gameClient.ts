@@ -11,7 +11,7 @@ export interface GameClient {
   choose(gameId: string, dishId: string): Promise<void>;
 }
 
-/** 契約のエラー code を持つ失敗。code が無いときはネットワークエラー。 */
+/** 契約のエラー code を持つ失敗。code が null のときは、契約の code が無い失敗（5xx など）。 */
 export class GameClientError extends Error {
   readonly code: ErrorCode | null;
 

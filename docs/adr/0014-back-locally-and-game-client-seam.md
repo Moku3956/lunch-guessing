@@ -1,6 +1,6 @@
 # 0014: 「戻る」はローカルで取り消し、UI は GameClient 越しに API と話す
 
-- ステータス: 承認済み
+- ステータス: 承認済み（`getGameClient()` が返すクライアントは [0015](0015-connect-ui-to-game-api-over-http.md) で変更）
 - 日付: 2026-12-18
 
 ## 背景
