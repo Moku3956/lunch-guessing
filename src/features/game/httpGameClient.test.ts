@@ -23,6 +23,16 @@ async function fetchFromRoutes(path: string, init?: RequestInit): Promise<Respon
   return route ? route(request) : new Response(null, { status: 404 });
 }
 
+/** reject した値を返す。成功したらテストを失敗させる。 */
+async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => {
+      throw new Error("rejection expected");
+    },
+    (e: unknown) => e,
+  );
+}
+
 /** client で Result が出るまで答える。 */
 async function playToResult(client: HttpGameClient): Promise<ResultResponse> {
   const answers: SavedAnswer[] = [];
@@ -70,16 +80,16 @@ describe("HttpGameClient（本物の Route Handler と一時 DB）", () => {
   it("2 回目の choose は choice_already_made で reject する", async () => {
     const { gameId, dishes } = await playToResult(client);
     await client.choose(gameId!, dishes[0].id);
-    const error = await client.choose(gameId!, dishes[1].id).catch((e) => e);
+    const error = await rejectionOf(client.choose(gameId!, dishes[1].id));
     expect(error).toBeInstanceOf(GameClientError);
-    expect(error.code).toBe("choice_already_made");
+    expect(error).toHaveProperty("code", "choice_already_made");
   });
 
   it("API が 400 で断った step は、契約の code で reject する", async () => {
     const answer: SavedAnswer = { questionId: QUESTIONS[0].id, answer: "yes" };
-    const error = await client.step([answer, answer]).catch((e) => e);
+    const error = await rejectionOf(client.step([answer, answer]));
     expect(error).toBeInstanceOf(GameClientError);
-    expect(error.code).toBe("duplicate_question");
+    expect(error).toHaveProperty("code", "duplicate_question");
   });
 
   it("Game を保存できないときは、gameId が null の Result を受け取る", async () => {
@@ -99,16 +109,6 @@ const HTML = "<!DOCTYPE html><title>Error</title>";
 /** 契約のエラーの形をしたボディ。 */
 function errorBody(code: string): string {
   return JSON.stringify({ error: { code, message: "for debugging" } });
-}
-
-/** reject した値を返す。成功したらテストを失敗させる。 */
-async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
-  return promise.then(
-    () => {
-      throw new Error("rejection expected");
-    },
-    (e: unknown) => e,
-  );
 }
 
 /** 応答が来ない fetch。本物と同じく、signal が abort されたら reject する。 */
