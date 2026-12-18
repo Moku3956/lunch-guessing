@@ -6,7 +6,7 @@ import { savedAnswerSchema } from "../schemas/game.ts";
 import type { AccuracyEntry, Model } from "../schemas/model.ts";
 import { ANSWER_SCALE, type Dish, type Question } from "../types/game.ts";
 import { findAnswerProblems, toAnswerHistory } from "./answers.ts";
-import { mergeModel } from "./model.ts";
+import { mergeModel } from "../engine/model.ts";
 
 /** シードの値が「何ゲーム分」の重みを持つか。 */
 export const SEED_WEIGHT = 20;

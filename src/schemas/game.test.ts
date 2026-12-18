@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../data/dishes.ts";
 import { MAX_QUESTIONS } from "../engine/akinator.ts";
-import { playStep } from "../server/game.ts";
+import { playStep } from "../server/usecases/game.ts";
 import { createTestStore } from "../server/store/test-store.ts";
 import { resultResponseSchema, questionResponseSchema, stepResponseSchema } from "./game.ts";
 
@@ -45,10 +45,10 @@ describe("response schemas follow the contract", () => {
   it("is satisfied by real playStep output", async () => {
     const store = await createTestStore();
     const empty = await playStep({ answers: [] }, () => store);
-    expect(stepResponseSchema.safeParse(empty.body).success).toBe(true);
+    expect(stepResponseSchema.safeParse(empty.ok && empty.response).success).toBe(true);
     const full = await playStep({
-      answers: QUESTIONS.slice(0, MAX_QUESTIONS).map((q) => ({ questionId: q.id, answer: "probably" })),
+      answers: QUESTIONS.slice(0, MAX_QUESTIONS).map((q) => ({ questionId: q.id, answer: "probably" as const })),
     }, () => store);
-    expect(stepResponseSchema.safeParse(full.body).success).toBe(true);
+    expect(stepResponseSchema.safeParse(full.ok && full.response).success).toBe(true);
   });
 });

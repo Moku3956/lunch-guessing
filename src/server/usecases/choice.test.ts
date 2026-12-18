@@ -1,9 +1,9 @@
 import { createClient, type Client } from "@libsql/client";
 import { beforeEach, describe, expect, it } from "vitest";
-import { runMigrations } from "./db/migrate.ts";
+import { runMigrations } from "../db/migrate.ts";
 import { recordChoice } from "./game.ts";
-import { createLibsqlGameStore } from "./store/libsql-game-store.ts";
-import type { GameStore } from "./store/game-store.ts";
+import { createLibsqlGameStore } from "../store/libsql-game-store.ts";
+import type { GameStore } from "../store/game-store.ts";
 
 let client: Client;
 let store: GameStore;
@@ -27,42 +27,27 @@ async function savedChoices() {
 }
 
 describe("recordChoice", () => {
-  it("records a Choice for a Result Dish and returns 204 with no body", async () => {
+  it("records a Choice for a Result Dish", async () => {
     const out = await recordChoice({ gameId, dishId: "d2" }, store);
-    expect(out).toEqual({ status: 204 });
+    expect(out).toEqual({ ok: true });
     expect(await savedChoices()).toEqual([{ gameId, dishId: "d2" }]);
   });
 
-  it.each([
-    ["missing dishId", { gameId }],
-    ["non-string dishId", { gameId, dishId: 1 }],
-    ["non-UUID gameId", { gameId: "abc", dishId: "d1" }],
-    ["non-object body", "x"],
-    ["null body", null],
-  ])("rejects %s with 400 invalid_request", async (_n, body) => {
-    const out = await recordChoice(body, store);
-    expect(out.status).toBe(400);
-    expect((out as any).body.error.code).toBe("invalid_request");
-  });
-
-  it("rejects a Dish outside the Result with 400 dish_not_in_result", async () => {
+  it("rejects a Dish outside the Result with dish_not_in_result", async () => {
     const out = await recordChoice({ gameId, dishId: "zzz" }, store);
-    expect(out.status).toBe(400);
-    expect((out as any).body.error.code).toBe("dish_not_in_result");
+    expect(out).toEqual({ ok: false, rejection: { reason: "dish_not_in_result" } });
     expect(await savedChoices()).toEqual([]);
   });
 
-  it("returns 404 unknown_game for an id with no saved Game", async () => {
+  it("rejects an id with no saved Game with unknown_game", async () => {
     const out = await recordChoice({ gameId: crypto.randomUUID(), dishId: "d1" }, store);
-    expect(out.status).toBe(404);
-    expect((out as any).body.error.code).toBe("unknown_game");
+    expect(out).toEqual({ ok: false, rejection: { reason: "unknown_game" } });
   });
 
-  it("returns 409 choice_already_made for a second Choice, keeping the first", async () => {
+  it("rejects a second Choice with choice_already_made, keeping the first", async () => {
     await recordChoice({ gameId, dishId: "d1" }, store);
     const out = await recordChoice({ gameId, dishId: "d3" }, store);
-    expect(out.status).toBe(409);
-    expect((out as any).body.error.code).toBe("choice_already_made");
+    expect(out).toEqual({ ok: false, rejection: { reason: "choice_already_made" } });
     expect(await savedChoices()).toEqual([{ gameId, dishId: "d1" }]);
   });
 
@@ -71,6 +56,6 @@ describe("recordChoice", () => {
       recordChoice({ gameId, dishId: "d1" }, store),
       recordChoice({ gameId, dishId: "d2" }, store),
     ]);
-    expect(outs.map((o) => o.status).sort()).toEqual([204, 409]);
+    expect(outs.filter((o) => o.ok)).toHaveLength(1);
   });
 });

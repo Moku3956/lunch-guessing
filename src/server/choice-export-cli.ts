@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { createDbClient } from "./db/client.ts";
 import { exportChoices } from "./choice-export.ts";
 import { choiceFileName, isInside } from "./choice-export-cli-lib.ts";
-import { MODEL_PATH, readModel } from "./model.ts";
+import { MODEL_PATH, readModel } from "./store/model-file.ts";
 import { createLibsqlGameStore } from "./store/libsql-game-store.ts";
 
 const USAGE = `使い方: pnpm export-choices --out <リポジトリ外のディレクトリ> [--model <path>]`;

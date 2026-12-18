@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { modelSchema } from "../schemas/model.ts";
-import { MODEL_PATH, readModel } from "./model.ts";
+import { MODEL_PATH, readModel } from "./store/model-file.ts";
 import { train, type TrainingFile } from "./training.ts";
 
 const USAGE = `使い方: pnpm train <ファイルまたはディレクトリ>... [--model <path>] [--last-choice-id <n>]`;

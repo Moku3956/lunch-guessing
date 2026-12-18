@@ -14,6 +14,7 @@
 - DB は Turso（libsql、`@libsql/client`）です。`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` で接続し、未設定ならローカルの `local.db` を使います。スキーマは `src/server/db/migrations/` のマイグレーションで管理し、`pnpm db:migrate` で適用します。DB へのアクセスは `src/server/store/` の `GameStore` を通します。
 - 学習は ADR 0012 の方針です。`pnpm export-choices` で新しい Choice を JSONL に書き出し、`pnpm train` で Guesser を学習して `src/data/model.json` を更新します（学習データは `training-data/`）。`.github/workflows/train.yml` が毎週これを実行し、変更があれば `stage` 向けの PR を作ります。モデルはシードに重ねて使います。
 - 技術スタックは、実行環境が Vercel、DB が Turso、画面と API が Next.js（React）、言語が TypeScript、機械学習も TypeScript、開発環境の統一が mise です。ORM は使いません。
+- サーバー側の役割分担は ADR 0013 のとおりです。`src/app/api/` の `route.ts` が検証とステータスコード、`src/server/usecases/` がゲームのユースケース、`src/engine/` が推定と `mergeModel`、`src/server/store/` が DB と `model.json` の読み込みを担当します。
 - `src/server/` のファイルは、plain node の CLI からも読み込むため、相対パスと `.ts` 拡張子で import します（`@/` は使いません）。
 
 ## コマンド
