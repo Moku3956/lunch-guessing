@@ -11,6 +11,7 @@
 ## 現状
 
 - 推定エンジン（`src/engine/`）、料理と質問のデータ（`src/data/`）、テストがあります。ゲーム API は `POST /api/game/step`（ADR 0009）と `POST /api/game/choice` で、Result を返すときに Game を DB に保存して `gameId` を返し、プレイヤーが選んだ料理（Choice）を記録します。保存に失敗しても Result は返します（`gameId: null`）。契約は [docs/backend-contract.md](docs/backend-contract.md) にあります。
+- 画面（`/play`）は実際のゲーム API につながっています。画面と controller は `GameClient` だけを通して API と話し、使う client は `src/features/game/getGameClient.ts` で決めます（ADR 0014）。通常は `HttpGameClient` です。開発時に既知の `?scenario=`（`error`、`choice409`、`early`、`random`、`nosave`）を付けたときだけ、`FakeGameClient` の固定シナリオになります。
 - DB は Turso（libsql、`@libsql/client`）です。`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` で接続し、未設定ならローカルの `local.db` を使います。スキーマは `src/server/infrastructure/db/migrations/` のマイグレーションで管理し、`pnpm db:migrate` で適用します。DB へのアクセスは `src/server/infrastructure/` の `GameStore` を通します。
 - 学習は ADR 0012 の方針です。`pnpm export-choices` で新しい Choice を JSONL に書き出し、`pnpm train` で Guesser を学習して `src/data/model.json` を更新します（学習データは `training-data/`）。`.github/workflows/train.yml` が毎週これを実行し、変更があれば `stage` 向けの PR を作ります。モデルはシードに重ねて使います。
 - 技術スタックは、実行環境が Vercel、DB が Turso、画面と API が Next.js（React）、言語が TypeScript、機械学習も TypeScript、開発環境の統一が mise です。ORM は使いません。
