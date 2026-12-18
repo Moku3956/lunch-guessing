@@ -11,3 +11,5 @@ next-env.d.ts
 *.db-wal
 *.log
 .DS_Store
+
+local.db

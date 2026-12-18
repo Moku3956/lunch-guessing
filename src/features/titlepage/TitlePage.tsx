@@ -21,7 +21,7 @@ export default function TitlePage() {
             <span className={styles.name}>アキネーター（仮）</span>
           </h1>
           <Character />
-          <Link className={styles.startButton} href="/question">
+          <Link className={styles.startButton} href="/play">
             はじめる
           </Link>
         </div>

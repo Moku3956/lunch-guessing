@@ -7,7 +7,7 @@
 }
 
 .question {
-  width: calc(var(--unit, 1px) * 288);
+  width: var(--character-width, calc(var(--unit, 1px) * 288));
 }
 
 .layer {

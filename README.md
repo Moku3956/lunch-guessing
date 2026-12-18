@@ -51,3 +51,28 @@ pnpm test
 | `pnpm typecheck` | 型チェック |
 | `pnpm test` | テストを実行（Vitest） |
 | `pnpm play` | 推定エンジンをターミナルで試す |
+| `pnpm db:migrate` | DB のマイグレーションを適用（`TURSO_DATABASE_URL` 未設定ならローカルの `local.db`） |
+| `pnpm train <ファイルまたはディレクトリ>...` | JSONL から Guesser を学習してモデルを更新し、Accuracy を表示。変更がなければモデルを書かない（`--model <path>`、`--last-choice-id <n>`） |
+| `pnpm export-choices --out <ディレクトリ>` | 新しい Choice を DB から JSONL にエクスポート（出力先はリポジトリ外のみ） |
+
+## 週次の学習（GitHub Action）
+
+`.github/workflows/train.yml` が毎週月曜 03:00 UTC（と手動実行）に動き、プレイヤーの Choice を学習してモデルを更新します（ADR 0012）。
+
+1. `pnpm db:migrate` のあと、`pnpm export-choices` で新しい Choice を `$RUNNER_TEMP`（リポジトリ外）の JSONL に書き出す
+2. `training-data/` と書き出したファイルを `pnpm train` で学習する（新しい Choice がなければ `training-data/` のみ）
+3. `src/data/model.json` が変わっていれば、そのファイルだけを `bot/training` ブランチに force push し、`stage` 向けの PR を 1 本だけ作成または更新する（本文に Accuracy を載せる）。変わっていなければ PR は作らない
+
+書き出したデータはコミットしません。学習データに不正な行があるとジョブが失敗し、ログに `ファイル:行: メッセージ` が出ます。
+
+必要なシークレット（リポジトリの Secrets）は `TURSO_DATABASE_URL` と `TURSO_AUTH_TOKEN` です（Turso の準備は issue 09）。
+
+### 初回の動作確認（シークレット設定後）
+
+1. GitHub の Actions タブで `Train` を選び、`Run workflow` を実行する（または `gh workflow run train.yml`）
+2. ジョブが成功することを確認する。Choice がまだ無い間は `has_new=false` で、モデルも変わらず PR は作られない
+3. Choice が溜まったあと再実行し、`bot/training` ブランチと `stage` 向けの PR ができ、本文に Accuracy が出ることを確認する
+4. もう一度実行して、PR が増えず既存の PR が更新される（変更がなければ何も起きない）ことを確認する
+5. PR をマージするとモデルがデプロイされる。確認後、`bot/training` ブランチは削除してよい
+
+手元で試す場合は、`.env` 相当の環境変数を設定して `pnpm export-choices --out /tmp/choices` → `pnpm train training-data /tmp/choices/<出力ファイル> --last-choice-id <N>` を実行します。

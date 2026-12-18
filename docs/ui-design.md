@@ -1,6 +1,6 @@
 # UI 設計
 
-要件は [requirements.md](requirements.md)、システムは [system-design.md](system-design.md) を参照してください。
+要件は [requirements.md](requirements.md)、システムは [system-design.md](system-design.md) を参照してください。画面デザインは [design/](design/README.md) にあります。
 
 ## 画面
 
