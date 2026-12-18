@@ -91,3 +91,48 @@ describe("HttpGameClient（本物の Route Handler と一時 DB）", () => {
     expect(result.dishes).toHaveLength(3);
   });
 });
+
+const GAME_ID = "11111111-1111-4111-8111-111111111111";
+const HTML = "<!DOCTYPE html><title>Error</title>";
+
+/** 契約のエラーの形をしたボディ。 */
+function errorBody(code: string): string {
+  return JSON.stringify({ error: { code, message: "for debugging" } });
+}
+
+/** reject した値を返す。成功したらテストを失敗させる。 */
+async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => {
+      throw new Error("rejection expected");
+    },
+    (e: unknown) => e,
+  );
+}
+
+/** 両方の呼び出しを同じ失敗で確かめるための一覧。 */
+const CALLS: [string, (client: HttpGameClient) => Promise<unknown>][] = [
+  ["step", (client) => client.step([])],
+  ["choose", (client) => client.choose(GAME_ID, "a")],
+];
+
+describe.each(CALLS)("HttpGameClient の失敗（%s）", (_name, call) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ["ネットワークの失敗", async () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["HTML の 500", async () => new Response(HTML, { status: 500 })],
+    ["契約の code が入った 503", async () => new Response(errorBody("invalid_request"), { status: 503 })],
+    ["HTML の 404", async () => new Response(HTML, { status: 404 })],
+    ["契約にない code の 400", async () => new Response(errorBody("unheard_of"), { status: 400 })],
+    ["HTML の 200", async () => new Response(HTML, { status: 200 })],
+    ["契約と形が違う JSON の 200", async () => Response.json({ type: "question" })],
+  ])("%s は、code が null の GameClientError で reject する", async (_kind, fetchStub) => {
+    vi.stubGlobal("fetch", fetchStub);
+    const error = await rejectionOf(call(new HttpGameClient()));
+    expect(error).toBeInstanceOf(GameClientError);
+    expect(error).toHaveProperty("code", null);
+  });
+});
