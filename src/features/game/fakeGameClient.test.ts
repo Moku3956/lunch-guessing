@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "@/data/dishes";
-import { ANSWER_LABELS, stepResponseSchema, type SavedAnswer } from "@/schemas/game";
-import type { GameClient } from "./gameClient";
+import { ANSWER_LABELS, errorCodeSchema, stepResponseSchema, type SavedAnswer } from "@/schemas/game";
+import { GameClientError, type GameClient } from "./gameClient";
 import { FakeGameClient } from "./fakeGameClient";
 
 /** GameClient 経由で 8 問答え切って、各応答を集める。 */
@@ -46,5 +46,18 @@ describe("FakeGameClient（ハッピーパス）", () => {
     const matches = last.dishes.map((d) => d.match);
     expect(matches).toEqual([...matches].sort((a, b) => b - a));
     expect(new Set(matches).size).toBe(3);
+  });
+});
+
+describe("FakeGameClient（choice409）", () => {
+  it("choose が共有スキーマの choice_already_made で reject する", async () => {
+    const client = new FakeGameClient({ scenario: "choice409" });
+    const error = await client.choose("00000000-0000-4000-8000-000000000001", "curry").catch((e) => e);
+    expect(error).toBeInstanceOf(GameClientError);
+    expect(errorCodeSchema.parse(error.code)).toBe("choice_already_made");
+  });
+
+  it("シナリオなしの choose は成功する", async () => {
+    await expect(new FakeGameClient().choose("00000000-0000-4000-8000-000000000001", "curry")).resolves.toBeUndefined();
   });
 });

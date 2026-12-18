@@ -1,5 +1,5 @@
 import type { AnswerLabel, ResultResponse, SavedAnswer } from "@/schemas/game";
-import type { GameClient } from "./gameClient";
+import { GameClientError, type GameClient } from "./gameClient";
 
 export type Question = { id: string; text: string };
 
@@ -11,12 +11,19 @@ type Asked = {
   maxQuestions: number;
 };
 
+/** Result 上の Choice の進み具合。 */
+export type ChoiceState =
+  | { status: "none" }
+  | { status: "sending"; dishId: string }
+  | { status: "chosen"; dishId: string }
+  | { status: "failed"; dishId: string };
+
 export type GameState =
   | { status: "idle" }
   | ({ status: "asking" } & Asked)
   | ({ status: "loading" } & Asked)
   | { status: "thinking"; maxQuestions: number; result: ResultResponse }
-  | { status: "result"; maxQuestions: number; result: ResultResponse }
+  | { status: "result"; maxQuestions: number; result: ResultResponse; choice: ChoiceState }
   | { status: "error"; maxQuestions: number };
 
 export type GameController = {
@@ -24,6 +31,8 @@ export type GameController = {
   subscribe(listener: (state: GameState) => void): () => void;
   start(): Promise<void>;
   answer(label: AnswerLabel): Promise<void>;
+  /** gameId がある Result でだけ働く。送信中と決定後は無視する。 */
+  choose(dishId: string): Promise<void>;
   restart(): Promise<void>;
 };
 
@@ -69,7 +78,7 @@ export function createGameController(
       set({ status: "thinking", maxQuestions, result: response });
       await new Promise((resolve) => setTimeout(resolve, thinkingMs));
       if (gen !== generation) return;
-      set({ status: "result", maxQuestions, result: response });
+      set({ status: "result", maxQuestions, result: response, choice: { status: "none" } });
     } catch {
       if (gen !== generation) return;
       set({ status: "error", maxQuestions });
@@ -88,6 +97,24 @@ export function createGameController(
       const answers = [...state.answers, { questionId: state.question.id, answer: label }];
       set({ ...state, status: "loading", answers });
       await step(answers);
+    },
+    async choose(dishId) {
+      if (state.status !== "result" || !state.result.gameId) return;
+      if (state.choice.status === "sending" || state.choice.status === "chosen") return;
+      const gen = generation;
+      const { gameId } = state.result;
+      set({ ...state, choice: { status: "sending", dishId } });
+      let choice: ChoiceState = { status: "chosen", dishId };
+      try {
+        await client.choose(gameId, dishId);
+      } catch (error) {
+        // 二重タップなどで記録済みなら、成功と同じに扱う
+        if (!(error instanceof GameClientError && error.code === "choice_already_made")) {
+          choice = { status: "failed", dishId };
+        }
+      }
+      if (gen !== generation || state.status !== "result") return;
+      set({ ...state, choice });
     },
     restart() {
       generation += 1;

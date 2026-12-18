@@ -1,6 +1,7 @@
 import { Noto_Emoji, Zen_Maru_Gothic } from "next/font/google";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
+import type { ChoiceState } from "@/features/game/gameController";
 import styles from "./ResultScreen.module.css";
 
 const zenMaruGothic = Zen_Maru_Gothic({
@@ -23,10 +24,29 @@ const MEDALS = [
 
 type Props = {
   dishes: { id: string; name: string; match: number }[];
+  /** Game が保存されていて Choice を送れるか。false なら Choice ボタンを出さない。 */
+  canChoose: boolean;
+  choice: ChoiceState;
+  onChoose: (dishId: string) => void;
   onRestart: () => void;
 };
 
-export default function ResultScreen({ dishes, onRestart }: Props) {
+/** Choice の状態ごとの Guesser の一言（2 行）。 */
+const GUESSER_LINES: Record<ChoiceState["status"], [string, string]> = {
+  none: ["こんなのは", "どうかな？"],
+  sending: ["決めてるところ", "だよ…"],
+  chosen: ["いいね！", "おいしそう！"],
+  failed: ["記録できなかった…", "もう一回押してね"],
+};
+
+const mapUrl = (name: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+const recipeUrl = (name: string) => `https://cookpad.com/jp/search/${encodeURIComponent(name)}`;
+
+export default function ResultScreen({ dishes, canChoose, choice, onChoose, onRestart }: Props) {
+  const locked = choice.status === "sending" || choice.status === "chosen";
+  const chosenId = choice.status === "chosen" ? choice.dishId : null;
+  const [line1, line2] = GUESSER_LINES[choice.status];
   return (
     <main className={styles.viewport}>
       <div className={`${styles.frame} ${zenMaruGothic.className}`}>
@@ -36,7 +56,8 @@ export default function ResultScreen({ dishes, onRestart }: Props) {
             {dishes.map(({ id, name, match }, index) => {
               const { medal, color } = MEDALS[index];
               return (
-              <li key={id} className={styles.card}>
+              <li key={id} className={`${styles.card} ${chosenId === id ? styles.chosen : ""}`}>
+                <div className={styles.top}>
                 <div className={styles.dishDetails}>
                   <span
                     className={`${styles.medal} ${notoEmoji.className}`}
@@ -49,14 +70,33 @@ export default function ResultScreen({ dishes, onRestart }: Props) {
                   <span className={styles.dishName}>{name}</span>
                 </div>
                 <span className={styles.match}>{match}%</span>
+                </div>
+                <div className={styles.actions}>
+                  <a className={styles.link} href={mapUrl(name)} target="_blank" rel="noopener noreferrer">
+                    近くのお店
+                  </a>
+                  <a className={styles.link} href={recipeUrl(name)} target="_blank" rel="noopener noreferrer">
+                    レシピ
+                  </a>
+                  {canChoose && (
+                    <button
+                      className={styles.choose}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => onChoose(id)}
+                    >
+                      {chosenId === id ? "これに決定！" : "これにする"}
+                    </button>
+                  )}
+                </div>
               </li>
               );
             })}
           </ol>
           <div className={styles.comment}>
-            <p className={styles.bubble}>
-              <span>こんなのは</span>
-              <span>どうかな？</span>
+            <p className={styles.bubble} role="status">
+              <span>{line1}</span>
+              <span>{line2}</span>
             </p>
             <div className={styles.characterSlot}>
               <div className={styles.characterPosition}>

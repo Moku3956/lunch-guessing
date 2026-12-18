@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StepResponse } from "@/schemas/game";
-import type { GameClient } from "./gameClient";
+import { GameClientError, type GameClient } from "./gameClient";
 import { createGameController, type GameState } from "./gameController";
 
 const RESULT: StepResponse = {
@@ -82,5 +82,88 @@ describe("Game controller", () => {
     await game.restart();
     expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 1 });
     expect(calls.at(-1)).toBe(0);
+  });
+});
+
+/** Result まで進んだ controller。choose の挙動だけ差し替える。 */
+async function atResult(choose: GameClient["choose"], result: StepResponse = RESULT) {
+  const chooseCalls: [string, string][] = [];
+  const client: GameClient = {
+    async step(answers) {
+      if (answers.length >= 1) return result;
+      return { type: "question", question: { id: "q0", text: "質問" }, maxQuestions: 8 };
+    },
+    async choose(gameId, dishId) {
+      chooseCalls.push([gameId, dishId]);
+      return choose(gameId, dishId);
+    },
+  };
+  const game = createGameController(client, { thinkingMs: 0 });
+  await game.start();
+  await game.answer("yes");
+  return { game, chooseCalls };
+}
+
+function choiceOf(game: ReturnType<typeof createGameController>) {
+  const s = game.getState();
+  if (s.status !== "result") throw new Error(`result ではない: ${s.status}`);
+  return s.choice;
+}
+
+describe("Game controller の Choice", () => {
+  it("最初は Choice なしで、choose すると送信中を経て chosen になる", async () => {
+    const { game, chooseCalls } = await atResult(async () => {});
+    expect(choiceOf(game)).toEqual({ status: "none" });
+    const pending = game.choose("b");
+    expect(choiceOf(game)).toEqual({ status: "sending", dishId: "b" });
+    await pending;
+    expect(choiceOf(game)).toEqual({ status: "chosen", dishId: "b" });
+    expect(chooseCalls).toEqual([[RESULT.type === "result" ? RESULT.gameId : "", "b"]]);
+  });
+
+  it("choice_already_made は成功として扱う", async () => {
+    const { game } = await atResult(async () => {
+      throw new GameClientError("choice_already_made", "dup");
+    });
+    await game.choose("a");
+    expect(choiceOf(game)).toEqual({ status: "chosen", dishId: "a" });
+  });
+
+  it("ほかの失敗は failed になり、Result を残したままもう一度選べる", async () => {
+    let fail = true;
+    const { game } = await atResult(async () => {
+      if (fail) throw new GameClientError(null, "network");
+    });
+    await game.choose("a");
+    expect(choiceOf(game)).toEqual({ status: "failed", dishId: "a" });
+    expect(game.getState()).toMatchObject({ status: "result", result: RESULT });
+    fail = false;
+    await game.choose("c");
+    expect(choiceOf(game)).toEqual({ status: "chosen", dishId: "c" });
+  });
+
+  it("送信中や決定後の choose は無視する", async () => {
+    const { game, chooseCalls } = await atResult(async () => {});
+    const first = game.choose("a");
+    await game.choose("b");
+    await first;
+    await game.choose("c");
+    expect(chooseCalls).toHaveLength(1);
+    expect(choiceOf(game)).toEqual({ status: "chosen", dishId: "a" });
+  });
+
+  it("gameId が null のときは choose できない", async () => {
+    const { game, chooseCalls } = await atResult(async () => {}, { ...RESULT, gameId: null } as StepResponse);
+    await game.choose("a");
+    expect(chooseCalls).toHaveLength(0);
+    expect(choiceOf(game)).toEqual({ status: "none" });
+  });
+
+  it("restart すると Choice は消える", async () => {
+    const { game } = await atResult(async () => {});
+    await game.choose("a");
+    await game.restart();
+    await game.answer("yes");
+    expect(choiceOf(game)).toEqual({ status: "none" });
   });
 });

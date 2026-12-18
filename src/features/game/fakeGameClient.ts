@@ -1,6 +1,6 @@
 import { DISHES, QUESTIONS } from "@/data/dishes";
 import type { SavedAnswer, StepResponse } from "@/schemas/game";
-import type { GameClient } from "./gameClient";
+import { GameClientError, type GameClient } from "./gameClient";
 
 const MAX_QUESTIONS = 8;
 const FIXED_GAME_ID = "00000000-0000-4000-8000-000000000001";
@@ -22,12 +22,24 @@ function cannedResult(): StepResponse {
   };
 }
 
-/** 固定シナリオの GameClient。現在はハッピーパスのみ。 */
+export type FakeGameClientOptions = { scenario?: string };
+
+/** 固定シナリオの GameClient。シナリオなしはハッピーパス。 */
 export class FakeGameClient implements GameClient {
+  private readonly scenario: string | undefined;
+
+  constructor({ scenario }: FakeGameClientOptions = {}) {
+    this.scenario = scenario;
+  }
+
   async step(answers: SavedAnswer[]): Promise<StepResponse> {
     if (answers.length >= MAX_QUESTIONS) return cannedResult();
     return { type: "question", question: QUESTION_ORDER[answers.length], maxQuestions: MAX_QUESTIONS };
   }
 
-  async choose(): Promise<void> {}
+  async choose(_gameId: string, _dishId: string): Promise<void> {
+    if (this.scenario === "choice409") {
+      throw new GameClientError("choice_already_made", "this game already has a choice");
+    }
+  }
 }
