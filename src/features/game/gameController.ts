@@ -9,6 +9,8 @@ type Asked = {
   answers: SavedAnswer[];
   questionNumber: number;
   maxQuestions: number;
+  /** 戻ってきたときに、前回の Answer を印として出すためのもの。 */
+  selected?: AnswerLabel;
 };
 
 /** Result 上の Choice の進み具合。 */
@@ -33,6 +35,8 @@ export type GameController = {
   answer(label: AnswerLabel): Promise<void>;
   /** gameId がある Result でだけ働く。送信中と決定後は無視する。 */
   choose(dishId: string): Promise<void>;
+  /** 1つ前の Question に、リクエストなしで戻る。Question 1 では何もしない。 */
+  back(): void;
   restart(): Promise<void>;
 };
 
@@ -51,6 +55,8 @@ export function createGameController(
   let state: GameState = { status: "idle" };
   // restart 後に古い応答が状態を上書きしないための世代番号
   let generation = 0;
+  // これまでに見せた Question。asked[i] が Question i+1。戻ったとき同じ Question を出す
+  let asked: Question[] = [];
   const listeners = new Set<(state: GameState) => void>();
 
   function set(next: GameState) {
@@ -66,6 +72,7 @@ export function createGameController(
       const response = await client.step(answers);
       if (gen !== generation) return;
       if (response.type === "question") {
+        asked = [...asked.slice(0, answers.length), response.question];
         set({
           status: "asking",
           question: response.question,
@@ -116,8 +123,21 @@ export function createGameController(
       if (gen !== generation || state.status !== "result") return;
       set({ ...state, choice });
     },
+    back() {
+      if (state.status !== "asking" || state.answers.length === 0) return;
+      const answers = state.answers.slice(0, -1);
+      set({
+        status: "asking",
+        question: asked[answers.length],
+        answers,
+        questionNumber: answers.length + 1,
+        maxQuestions: state.maxQuestions,
+        selected: state.answers.at(-1)?.answer,
+      });
+    },
     restart() {
       generation += 1;
+      asked = [];
       state = { status: "idle" };
       return step([]);
     },
