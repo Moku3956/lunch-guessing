@@ -110,6 +110,25 @@ async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
   );
 }
 
+/** 応答が来ない fetch。本物と同じく、signal が abort されたら reject する。 */
+const stalledFetch: typeof fetch = (_input, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+  });
+
+/** ヘッダーだけ届き、ボディが終わらない fetch。本物と同じく、abort されたらボディの読み取りが失敗する。 */
+function stalledBodyFetch(status: number): typeof fetch {
+  return async (_input, init) => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("{"));
+        init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason));
+      },
+    });
+    return new Response(body, { status });
+  };
+}
+
 /** 両方の呼び出しを同じ失敗で確かめるための一覧。 */
 const CALLS: [string, (client: HttpGameClient) => Promise<unknown>][] = [
   ["step", (client) => client.step([])],
@@ -118,6 +137,7 @@ const CALLS: [string, (client: HttpGameClient) => Promise<unknown>][] = [
 
 describe.each(CALLS)("HttpGameClient の失敗（%s）", (_name, call) => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -132,6 +152,36 @@ describe.each(CALLS)("HttpGameClient の失敗（%s）", (_name, call) => {
   ])("%s は、code が null の GameClientError で reject する", async (_kind, fetchStub) => {
     vi.stubGlobal("fetch", fetchStub);
     const error = await rejectionOf(call(new HttpGameClient()));
+    expect(error).toBeInstanceOf(GameClientError);
+    expect(error).toHaveProperty("code", null);
+  });
+
+  it.each<[string, typeof fetch]>([
+    ["応答が来ない", stalledFetch],
+    ["エラーのボディが終わらない", stalledBodyFetch(400)],
+  ])("%s ときは、10 秒であきらめて code が null の GameClientError で reject する", async (_kind, fetchStub) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", fetchStub);
+    let settled = false;
+    const rejection = rejectionOf(call(new HttpGameClient())).finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    const error = await rejection;
+    expect(error).toBeInstanceOf(GameClientError);
+    expect(error).toHaveProperty("code", null);
+  });
+});
+
+describe("HttpGameClient の時間制限", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("step は、200 のボディが終わらないときもあきらめる。制限は短くできる", async () => {
+    vi.stubGlobal("fetch", stalledBodyFetch(200));
+    const error = await rejectionOf(new HttpGameClient({ timeoutMs: 5 }).step([]));
     expect(error).toBeInstanceOf(GameClientError);
     expect(error).toHaveProperty("code", null);
   });
