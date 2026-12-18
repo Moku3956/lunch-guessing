@@ -2,6 +2,7 @@ import { Noto_Emoji, Zen_Maru_Gothic } from "next/font/google";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
 import type { ChoiceState } from "@/features/game/gameController";
+import type { ResultResponse } from "@/schemas/game";
 import styles from "./ResultScreen.module.css";
 
 const zenMaruGothic = Zen_Maru_Gothic({
@@ -23,7 +24,7 @@ const MEDALS = [
 ];
 
 type Props = {
-  dishes: { id: string; name: string; match: number }[];
+  dishes: ResultResponse["dishes"];
   /** Game が保存されていて Choice を送れるか。false なら Choice ボタンを出さない。 */
   canChoose: boolean;
   /** 決めきれずランダムに選んだ Result。Match % は意味がないので出さない。 */
@@ -33,8 +34,9 @@ type Props = {
   onRestart: () => void;
 };
 
-/** Choice の状態ごとの Guesser の一言（2 行）。 */
-const GUESSER_LINES: Record<ChoiceState["status"], [string, string]> = {
+/** 状態ごとの Guesser の一言（2 行）。ランダムに選んだ Result は、Choice 前だけ randomPick を使う。 */
+const GUESSER_LINES: Record<ChoiceState["status"] | "randomPick", [string, string]> = {
+  randomPick: ["うーん、決めきれなかった…", "この中からどう？"],
   none: ["こんなのは", "どうかな？"],
   sending: ["決めてるところ", "だよ…"],
   chosen: ["いいね！", "おいしそう！"],
@@ -48,8 +50,8 @@ const recipeUrl = (name: string) => `https://cookpad.com/jp/search/${encodeURICo
 export default function ResultScreen({ dishes, canChoose, isRandomPick, choice, onChoose, onRestart }: Props) {
   const locked = choice.status === "sending" || choice.status === "chosen";
   const chosenId = choice.status === "chosen" ? choice.dishId : null;
-  const [line1, line2] =
-    isRandomPick && choice.status === "none" ? ["うーん、決めきれなかった…", "この中からどう？"] : GUESSER_LINES[choice.status];
+  const [guesserFirstLine, guesserSecondLine] =
+    isRandomPick && choice.status === "none" ? GUESSER_LINES.randomPick : GUESSER_LINES[choice.status];
   return (
     <main className={styles.viewport}>
       <div className={`${styles.frame} ${zenMaruGothic.className}`}>
@@ -98,8 +100,8 @@ export default function ResultScreen({ dishes, canChoose, isRandomPick, choice, 
           </ol>
           <div className={styles.comment}>
             <p className={styles.bubble} role="status">
-              <span>{line1}</span>
-              <span>{line2}</span>
+              <span>{guesserFirstLine}</span>
+              <span>{guesserSecondLine}</span>
             </p>
             <div className={styles.characterSlot}>
               <div className={styles.characterPosition}>
