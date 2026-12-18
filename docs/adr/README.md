@@ -26,4 +26,5 @@
 | [0011](0011-separate-schemas-and-server-directories.md) | 通信の形を schemas、サーバーの処理を server に置く | 承認済み |
 | [0012](0012-collect-choices-and-train-incrementally.md) | プレイヤーの選択を集め、定期実行で少しずつ学習する | 承認済み |
 | [0013](0013-separate-routes-usecases-domain-and-infrastructure.md) | 入口・ユースケース・ドメイン・インフラの役割を分ける | 承認済み |
-| [0014](0014-back-locally-and-game-client-seam.md) | 「戻る」はローカルで取り消し、UI は GameClient 越しに API と話す | 承認済み |
+| [0014](0014-back-locally-and-game-client-seam.md) | 「戻る」はローカルで取り消し、UI は GameClient 越しに API と話す | 承認済み（一部を 0015 で変更） |
+| [0015](0015-connect-ui-to-game-api-over-http.md) | 画面は HttpGameClient で実際のゲーム API と話す | 承認済み |
