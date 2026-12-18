@@ -136,4 +136,52 @@ describe("Game controller", () => {
       expect(sent).toEqual([[], ["yes"]]);
     });
   });
+
+  describe("back", () => {
+    it("リクエストなしで直前の Question に戻り、前の Answer を選択済みにする", async () => {
+      const { client, calls } = stubClient();
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      const first = game.getState();
+      await game.answer("yes");
+      game.back();
+      const s = game.getState();
+      expect(s).toMatchObject({ status: "asking", questionNumber: 1, answers: [], selected: "yes" });
+      expect(s.status === "asking" && first.status === "asking" && s.question).toEqual(
+        first.status === "asking" ? first.question : null,
+      );
+      expect(calls).toEqual([0, 1]);
+    });
+
+    it("Question 1 では何も起きない", async () => {
+      const { client, calls } = stubClient();
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      const before = game.getState();
+      game.back();
+      expect(game.getState()).toBe(before);
+      expect(calls).toEqual([0]);
+    });
+
+    it("戻って答え直すと、訂正した Answer 列を送る", async () => {
+      const received: string[][] = [];
+      const client: GameClient = {
+        async step(answers) {
+          received.push(answers.map((a) => a.answer));
+          if (answers.length >= 3) return RESULT;
+          return { type: "question", question: { id: `q${answers.length}`, text: "?" }, maxQuestions: 8 };
+        },
+        async choose() {},
+      };
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      await game.answer("no");
+      game.back();
+      expect(game.getState()).toMatchObject({ questionNumber: 2, selected: "no" });
+      await game.answer("probably");
+      expect(received.at(-1)).toEqual(["yes", "probably"]);
+      expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 3 });
+    });
+  });
 });
