@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StepResponse } from "@/schemas/game";
 import { GameClientError, type GameClient } from "./gameClient";
-import { createGameController, type GameState } from "./gameController";
+import { createGameController, progressOf, type GameState } from "./gameController";
 
 const RESULT: StepResponse = {
   type: "result",
@@ -82,6 +82,30 @@ describe("Game controller", () => {
     await game.restart();
     expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 1 });
     expect(calls.at(-1)).toBe(0);
+  });
+
+  it("8 問より前の Result でも進捗バーは満杯になる", async () => {
+    const { client } = stubClient();
+    const game = createGameController(client, { thinkingMs: 0 });
+    await game.start();
+    await game.answer("yes");
+    await game.answer("no");
+    await game.answer("neither");
+    const s = game.getState();
+    expect(s).toMatchObject({ status: "result", maxQuestions: 8 });
+    expect(progressOf(s)).toBe(1);
+  });
+
+  it("isRandomPick を Result の状態に載せる", async () => {
+    const client: GameClient = {
+      async step() {
+        return { ...RESULT, isRandomPick: true } as StepResponse;
+      },
+      async choose() {},
+    };
+    const game = createGameController(client, { thinkingMs: 0 });
+    await game.start();
+    expect(game.getState()).toMatchObject({ status: "result", result: { isRandomPick: true } });
   });
 
   describe("送信の失敗", () => {

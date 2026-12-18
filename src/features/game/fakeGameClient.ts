@@ -12,20 +12,25 @@ const QUESTION_ORDER = QUESTIONS.slice(0, MAX_QUESTIONS);
 const RESULT_DISH_IDS = ["curry", "karaage", "napolitan"];
 const RESULT_MATCHES = [86, 71, 54];
 
-function cannedResult(): StepResponse {
+// early シナリオで Result を返す Answer の数
+const EARLY_AT_ANSWER_COUNT = 5;
+// random シナリオの、3 品とも同じ Match
+const RANDOM_MATCH = 33;
+
+function cannedResult(scenario?: FakeScenario): StepResponse {
   return {
     type: "result",
-    gameId: FIXED_GAME_ID,
-    isRandomPick: false,
+    gameId: scenario === "nosave" ? null : FIXED_GAME_ID,
+    isRandomPick: scenario === "random",
     dishes: RESULT_DISH_IDS.map((id, i) => {
       const dish = DISHES.find((d) => d.id === id);
       if (!dish) throw new Error(`unknown dish: ${id}`);
-      return { id: dish.id, name: dish.name, match: RESULT_MATCHES[i] };
+      return { id: dish.id, name: dish.name, match: scenario === "random" ? RANDOM_MATCH : RESULT_MATCHES[i] };
     }),
   };
 }
 
-export type FakeScenario = "error" | "choice409";
+export type FakeScenario = "error" | "choice409" | "early" | "random" | "nosave";
 
 export type FakeGameClientOptions = {
   scenario?: FakeScenario;
@@ -50,11 +55,13 @@ export class FakeGameClient implements GameClient {
       this.errorSent = true;
       throw new GameClientError(null, "fake network error");
     }
-    if (answers.length >= MAX_QUESTIONS) return cannedResult();
+    const resultAt = this.scenario === "early" ? EARLY_AT_ANSWER_COUNT : MAX_QUESTIONS;
+    if (answers.length >= resultAt) return cannedResult(this.scenario);
     return { type: "question", question: QUESTION_ORDER[answers.length], maxQuestions: MAX_QUESTIONS };
   }
 
   async choose(_gameId: string, _dishId: string): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, this.latencyMs));
     if (this.scenario === "choice409") {
       throw new GameClientError("choice_already_made", "this game already has a choice");
     }

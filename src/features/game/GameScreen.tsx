@@ -39,6 +39,7 @@ export default function GameScreen({ scenario }: { scenario?: string }) {
       return <ResultScreen
           dishes={state.result.dishes}
           canChoose={state.result.gameId !== null}
+          isRandomPick={state.result.isRandomPick}
           choice={state.choice}
           onChoose={(dishId) => void game.choose(dishId)}
           onRestart={() => void game.restart()}

@@ -26,6 +26,8 @@ type Props = {
   dishes: { id: string; name: string; match: number }[];
   /** Game が保存されていて Choice を送れるか。false なら Choice ボタンを出さない。 */
   canChoose: boolean;
+  /** 決めきれずランダムに選んだ Result。Match % は意味がないので出さない。 */
+  isRandomPick: boolean;
   choice: ChoiceState;
   onChoose: (dishId: string) => void;
   onRestart: () => void;
@@ -43,10 +45,11 @@ const mapUrl = (name: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
 const recipeUrl = (name: string) => `https://cookpad.com/jp/search/${encodeURIComponent(name)}`;
 
-export default function ResultScreen({ dishes, canChoose, choice, onChoose, onRestart }: Props) {
+export default function ResultScreen({ dishes, canChoose, isRandomPick, choice, onChoose, onRestart }: Props) {
   const locked = choice.status === "sending" || choice.status === "chosen";
   const chosenId = choice.status === "chosen" ? choice.dishId : null;
-  const [line1, line2] = GUESSER_LINES[choice.status];
+  const [line1, line2] =
+    isRandomPick && choice.status === "none" ? ["うーん、決めきれなかった…", "この中からどう？"] : GUESSER_LINES[choice.status];
   return (
     <main className={styles.viewport}>
       <div className={`${styles.frame} ${zenMaruGothic.className}`}>
@@ -69,7 +72,7 @@ export default function ResultScreen({ dishes, canChoose, choice, onChoose, onRe
                   </span>
                   <span className={styles.dishName}>{name}</span>
                 </div>
-                <span className={styles.match}>{match}%</span>
+                {!isRandomPick && <span className={styles.match}>{match}%</span>}
                 </div>
                 <div className={styles.actions}>
                   <a className={styles.link} href={mapUrl(name)} target="_blank" rel="noopener noreferrer">
