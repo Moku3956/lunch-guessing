@@ -1,7 +1,7 @@
 import { Noto_Emoji, Zen_Maru_Gothic } from "next/font/google";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
-import type { ChoiceState } from "@/features/game/gameController";
+import { SILLY_ANSWER_LINES, type ChoiceState, type SillyAnswer } from "@/features/game/gameController";
 import type { ResultResponse } from "@/schemas/game";
 import styles from "./ResultScreen.module.css";
 
@@ -29,6 +29,8 @@ type Props = {
   canChoose: boolean;
   /** 決めきれずランダムに選んだ Result。Match % は意味がないので出さない。 */
   isRandomPick: boolean;
+  /** すべて「はい」またはすべて「どちらでも」で終わったときのツッコミ種別。 */
+  sillyAnswer?: SillyAnswer;
   choice: ChoiceState;
   onChoose: (dishId: string) => void;
   onRestart: () => void;
@@ -47,11 +49,23 @@ const mapUrl = (name: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
 const recipeUrl = (name: string) => `https://cookpad.com/jp/search/${encodeURIComponent(name)}`;
 
-export default function ResultScreen({ dishes, canChoose, isRandomPick, choice, onChoose, onRestart }: Props) {
+export default function ResultScreen({
+  dishes,
+  canChoose,
+  isRandomPick,
+  sillyAnswer,
+  choice,
+  onChoose,
+  onRestart,
+}: Props) {
   const locked = choice.status === "sending" || choice.status === "chosen";
   const chosenId = choice.status === "chosen" ? choice.dishId : null;
-  const [guesserFirstLine, guesserSecondLine] =
-    isRandomPick && choice.status === "none" ? GUESSER_LINES.randomPick : GUESSER_LINES[choice.status];
+  const [guesserFirstLine, guesserSecondLine]: [string, string] =
+    choice.status === "none" && sillyAnswer
+      ? [SILLY_ANSWER_LINES[sillyAnswer], "この中からどう？"]
+      : isRandomPick && choice.status === "none"
+        ? GUESSER_LINES.randomPick
+        : GUESSER_LINES[choice.status];
   return (
     <main className={styles.viewport}>
       <div className={`${styles.frame} ${zenMaruGothic.className}`}>

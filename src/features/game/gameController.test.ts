@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { StepResponse } from "@/schemas/game";
 import { GameClientError, type GameClient } from "./gameClient";
-import { createGameController, progressOf, type GameState } from "./gameController";
+import {
+  createGameController,
+  progressOf,
+  remarkOf,
+  SILLY_ANSWER_LINES,
+  sillyAnswerOf,
+  type GameState,
+} from "./gameController";
 
 const RESULT: StepResponse = {
   type: "result",
@@ -377,5 +384,57 @@ describe("Game controller の Choice", () => {
     await game.restart();
     await game.answer("yes");
     expect(choiceOf(game)).toEqual({ status: "none" });
+  });
+});
+
+describe("sillyAnswerOf", () => {
+  const make = (labels: Array<"yes" | "probably" | "neither" | "probably_not" | "no">) =>
+    labels.map((answer, i) => ({ questionId: `q${i + 1}`, answer }));
+
+  it("4 問未満では null を返す", () => {
+    expect(sillyAnswerOf(make([]))).toBeNull();
+    expect(sillyAnswerOf(make(["yes", "yes", "yes"]))).toBeNull();
+    expect(sillyAnswerOf(make(["neither", "neither", "neither"]))).toBeNull();
+  });
+
+  it("4 問以上すべて yes なら yes を返し、セリフが定義されている", () => {
+    expect(sillyAnswerOf(make(["yes", "yes", "yes", "yes"]))).toBe("yes");
+    expect(SILLY_ANSWER_LINES.yes).toBe("あなたYesマン？？");
+  });
+
+  it("4 問以上すべて neither なら neither を返し、セリフが定義されている", () => {
+    expect(sillyAnswerOf(make(["neither", "neither", "neither", "neither"]))).toBe("neither");
+    expect(SILLY_ANSWER_LINES.neither).toBe("あらあんた優柔不断やなー");
+  });
+
+  it("別の回答が混ざる場合や no 連続では null を返す", () => {
+    expect(sillyAnswerOf(make(["yes", "yes", "yes", "no"]))).toBeNull();
+    expect(sillyAnswerOf(make(["neither", "probably", "neither", "neither"]))).toBeNull();
+    expect(sillyAnswerOf(make(["no", "no", "no", "no"]))).toBeNull();
+  });
+});
+
+describe("remarkOf", () => {
+  it("直前の回答が q_junk=yes または q_garlic=yes のときは『ニンニクいれますか？』を返す", () => {
+    expect(remarkOf([{ questionId: "q_junk", answer: "yes" }])).toBe("ニンニクいれますか？");
+    expect(remarkOf([{ questionId: "q_garlic", answer: "yes" }])).toBe("ニンニクいれますか？");
+    expect(
+      remarkOf([
+        { questionId: "q_rice", answer: "yes" },
+        { questionId: "q_vege", answer: "yes" },
+        { questionId: "q_sweet", answer: "yes" },
+        { questionId: "q_junk", answer: "yes" },
+      ]),
+    ).toBe("ニンニクいれますか？");
+  });
+
+  it("q_junk が yes 以外、または次の質問に進んだら『ニンニクいれますか？』は消える", () => {
+    expect(remarkOf([{ questionId: "q_junk", answer: "probably" }])).toBeUndefined();
+    expect(
+      remarkOf([
+        { questionId: "q_junk", answer: "yes" },
+        { questionId: "q_rice", answer: "no" },
+      ]),
+    ).toBeUndefined();
   });
 });

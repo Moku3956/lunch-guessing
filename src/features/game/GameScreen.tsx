@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import QuestionScreen from "@/features/questionscreen/QuestionScreen";
 import ResultScreen from "@/features/resultscreen/ResultScreen";
 import { getGameClient } from "./getGameClient";
-import { createGameController, progressOf } from "./gameController";
+import { createGameController, progressOf, remarkOf, sillyAnswerOf } from "./gameController";
 
 /** 1 つの Game を保持し、controller の状態を画面に描画する。リロードで新しい Game になる。 */
 export default function GameScreen({ scenario }: { scenario?: string }) {
@@ -26,6 +26,7 @@ export default function GameScreen({ scenario }: { scenario?: string }) {
           mode={state.status}
           questionNumber={state.questionNumber}
           text={state.question.text}
+          remark={remarkOf(state.answers)}
           progress={progressOf(state)}
           selected={state.status === "asking" ? state.selected : state.answers.at(-1)?.answer}
           onAnswer={(label) => void game.answer(label)}
@@ -40,6 +41,7 @@ export default function GameScreen({ scenario }: { scenario?: string }) {
           dishes={state.result.dishes}
           canChoose={state.result.gameId !== null}
           isRandomPick={state.result.isRandomPick}
+          sillyAnswer={sillyAnswerOf(state.answers) ?? undefined}
           choice={state.choice}
           onChoose={(dishId) => void game.choose(dishId)}
           onRestart={() => void game.restart()}
