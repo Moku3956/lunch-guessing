@@ -56,3 +56,13 @@ Node と pnpm のバージョンは `mise.toml` で揃えます（Node 22、pnpm
 - CI は `.github/workflows/ci.yml` で、`stage` と `main` 向けの PR と、`stage` への push で実行されます。ジョブ `ci` で、型チェック、テスト、ビルドを順に実行します。
 - `main` では、このジョブ `ci` が必須のチェックです。ジョブ名を変えると `main` にマージできなくなるので、変えないでください。
 - `stage` に必須チェックはありません。技術スタックが決まって CI を導入するときに設定します。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

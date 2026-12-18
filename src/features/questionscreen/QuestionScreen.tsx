@@ -1,11 +1,8 @@
-"use client";
-
 import { Zen_Maru_Gothic } from "next/font/google";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
+import { ANSWER_LABELS, type AnswerLabel } from "@/schemas/game";
 import styles from "./QuestionScreen.module.css";
 
 const zenMaruGothic = Zen_Maru_Gothic({
@@ -14,36 +11,50 @@ const zenMaruGothic = Zen_Maru_Gothic({
   display: "swap",
 });
 
-const answers = ["はい", "どちらでも", "いいえ"] as const;
-const questionText = "質問文";
-const lastQuestion = 8;
-
-type QuestionStep = {
-  text: string;
-  answer?: (typeof answers)[number];
+/** 契約の並び順（はい → いいえ）に対応する表示ラベル。 */
+export const ANSWER_TEXT: Record<AnswerLabel, string> = {
+  yes: "はい",
+  probably: "たぶんそう",
+  neither: "どちらでも",
+  probably_not: "たぶん違う",
+  no: "いいえ",
 };
 
-export default function QuestionScreen() {
-  const router = useRouter();
-  const [steps, setSteps] = useState<QuestionStep[]>([{ text: questionText }]);
-  const questionNumber = steps.length;
-  const currentStep = steps[questionNumber - 1];
+/** 状態ごとの Guesser のセリフ。 */
+const GUESSER_LINES = {
+  loading: "ふむふむ…",
+  thinking: "むむむ…見えてきたぞ",
+  error: "あれれ、うまく聞こえなかった…",
+} as const;
 
-  function answerQuestion(answer: (typeof answers)[number]) {
-    setSteps((previous) => {
-      const answered = [
-        ...previous.slice(0, -1),
-        { ...previous[previous.length - 1], answer },
-      ];
-      return previous.length === lastQuestion
-        ? answered
-        : [...answered, { text: questionText }];
-    });
+type Props = {
+  mode: "asking" | "loading" | "thinking" | "error";
+  progress: number;
+  questionNumber?: number;
+  text?: string;
+  selected?: AnswerLabel;
+  onAnswer?: (label: AnswerLabel) => void;
+  onRetry?: () => void;
+  onRestart?: () => void;
+  onBack?: () => void;
+};
 
-    if (questionNumber === lastQuestion) {
-      router.push("/result");
-    }
-  }
+export default function QuestionScreen({
+  mode,
+  progress,
+  questionNumber,
+  text,
+  selected,
+  onAnswer,
+  onRetry,
+  onRestart,
+  onBack,
+}: Props) {
+  const showAnswers = mode === "asking" || (mode === "loading" && text !== undefined);
+  const bubbleText =
+    mode === "thinking" || mode === "error"
+      ? GUESSER_LINES[mode]
+      : (text ?? GUESSER_LINES.loading);
 
   return (
     <main className={styles.viewport}>
@@ -51,45 +62,64 @@ export default function QuestionScreen() {
         <Background variant="question" />
         <div className={styles.content}>
           <h1 className={styles.questionNumber} aria-live="polite">
-            質問
-            {questionNumber.toLocaleString("ja-JP-u-nu-fullwide", {
-              useGrouping: false,
-            })}
+            {questionNumber === undefined
+              ? " "
+              : `質問${questionNumber.toLocaleString("ja-JP-u-nu-fullwide", { useGrouping: false })}`}
           </h1>
-          <div className={styles.question}>
-            <p>{currentStep.text}</p>
+          <div
+            className={styles.progress}
+            role="progressbar"
+            aria-label="進み具合"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+          >
+            <div className={styles.progressFill} style={{ width: `${progress * 100}%` }} />
+          </div>
+          <div className={styles.question} aria-busy={mode === "loading"}>
+            <p>{bubbleText}</p>
           </div>
           <div className={styles.characterCircle}>
             <div className={styles.characterPosition}>
               <Character variant="question" />
             </div>
           </div>
-          <div className={styles.answers}>
-            {answers.map((answer) => (
-              <button
-                className={styles.answer}
-                key={answer}
-                type="button"
-                data-selected={currentStep.answer === answer}
-                aria-label={
-                  currentStep.answer === answer ? `${answer}（前回の回答）` : undefined
-                }
-                onClick={() => answerQuestion(answer)}
-              >
-                {answer}
+          {showAnswers && (
+            <div className={styles.answers}>
+              {ANSWER_LABELS.map((label) => (
+                <button
+                  className={styles.answer}
+                  key={label}
+                  type="button"
+                  disabled={mode !== "asking"}
+                  data-selected={selected === label}
+                  aria-label={selected === label ? `${ANSWER_TEXT[label]}（前回の回答）` : undefined}
+                  onClick={() => onAnswer?.(label)}
+                >
+                  {ANSWER_TEXT[label]}
+                </button>
+              ))}
+            </div>
+          )}
+          {mode === "error" && (
+            <div className={styles.errorActions}>
+              {onRetry && (
+                <button className={styles.retry} type="button" onClick={onRetry}>
+                  もう一回送る
+                </button>
+              )}
+              <button className={styles.restart} type="button" onClick={onRestart}>
+                最初から
               </button>
-            ))}
-          </div>
-          {questionNumber === 1 ? (
+            </div>
+          )}
+          {showAnswers && questionNumber === 1 && (
             <Link className={styles.back} href="/">
               ← タイトルに戻る
             </Link>
-          ) : (
-            <button
-              className={styles.back}
-              type="button"
-              onClick={() => setSteps((previous) => previous.slice(0, -1))}
-            >
+          )}
+          {showAnswers && questionNumber !== undefined && questionNumber > 1 && (
+            <button className={styles.back} type="button" disabled={mode !== "asking"} onClick={onBack}>
               ← 1つ戻る
             </button>
           )}
