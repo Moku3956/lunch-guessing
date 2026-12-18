@@ -21,15 +21,15 @@ export default function GameScreen() {
       return <QuestionScreen mode="loading" progress={0} />;
     case "asking":
     case "loading": {
-      const previous = state.answers[state.questionNumber - 1];
       return (
         <QuestionScreen
           mode={state.status}
           questionNumber={state.questionNumber}
           text={state.question.text}
           progress={progressOf(state)}
-          selected={state.status === "asking" ? previous?.answer : state.answers.at(-1)?.answer}
+          selected={state.status === "asking" ? state.selected : state.answers.at(-1)?.answer}
           onAnswer={(label) => void game.answer(label)}
+          onBack={() => game.back()}
         />
       );
     }

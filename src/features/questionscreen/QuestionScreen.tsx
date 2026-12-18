@@ -35,6 +35,7 @@ type Props = {
   selected?: AnswerLabel;
   onAnswer?: (label: AnswerLabel) => void;
   onRestart?: () => void;
+  onBack?: () => void;
 };
 
 export default function QuestionScreen({
@@ -45,6 +46,7 @@ export default function QuestionScreen({
   selected,
   onAnswer,
   onRestart,
+  onBack,
 }: Props) {
   const showAnswers = mode === "asking" || (mode === "loading" && text !== undefined);
   const bubbleText =
@@ -106,6 +108,11 @@ export default function QuestionScreen({
             <Link className={styles.back} href="/">
               ← タイトルに戻る
             </Link>
+          )}
+          {showAnswers && questionNumber !== undefined && questionNumber > 1 && (
+            <button className={styles.back} type="button" disabled={mode !== "asking"} onClick={onBack}>
+              ← 1つ戻る
+            </button>
           )}
         </div>
       </div>
