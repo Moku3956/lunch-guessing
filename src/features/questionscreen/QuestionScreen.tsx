@@ -34,6 +34,7 @@ type Props = {
   text?: string;
   selected?: AnswerLabel;
   onAnswer?: (label: AnswerLabel) => void;
+  onRetry?: () => void;
   onRestart?: () => void;
   onBack?: () => void;
 };
@@ -45,6 +46,7 @@ export default function QuestionScreen({
   text,
   selected,
   onAnswer,
+  onRetry,
   onRestart,
   onBack,
 }: Props) {
@@ -100,9 +102,16 @@ export default function QuestionScreen({
             </div>
           )}
           {mode === "error" && (
-            <button className={styles.restart} type="button" onClick={onRestart}>
-              最初から
-            </button>
+            <div className={styles.errorActions}>
+              {onRetry && (
+                <button className={styles.retry} type="button" onClick={onRetry}>
+                  もう一回送る
+                </button>
+              )}
+              <button className={styles.restart} type="button" onClick={onRestart}>
+                最初から
+              </button>
+            </div>
           )}
           {showAnswers && questionNumber === 1 && (
             <Link className={styles.back} href="/">

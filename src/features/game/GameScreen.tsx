@@ -45,7 +45,12 @@ export default function GameScreen({ scenario }: { scenario?: string }) {
         />;
     case "error":
       return (
-        <QuestionScreen mode="error" progress={progressOf(state)} onRestart={() => void game.restart()} />
+        <QuestionScreen
+          mode="error"
+          progress={progressOf(state)}
+          onRetry={state.retryable ? () => void game.retry() : undefined}
+          onRestart={() => void game.restart()}
+        />
       );
   }
 }

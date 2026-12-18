@@ -84,6 +84,59 @@ describe("Game controller", () => {
     expect(calls.at(-1)).toBe(0);
   });
 
+  describe("送信の失敗", () => {
+    /** 指定した呼び出し（0 始まり）だけ失敗する client。送られた answers を記録する。 */
+    function failingClient(failAt: number, error: GameClientError) {
+      const sent: string[][] = [];
+      const client: GameClient = {
+        async step(answers) {
+          sent.push(answers.map((a) => a.answer));
+          if (sent.length - 1 === failAt) throw error;
+          return {
+            type: "question",
+            question: { id: `q${answers.length}`, text: `質問${answers.length}` },
+            maxQuestions: 8,
+          };
+        },
+        async choose() {},
+      };
+      return { client, sent };
+    }
+
+    it("ネットワークエラーは retryable なエラーになり、retry で同じ Answer を再送する", async () => {
+      const { client, sent } = failingClient(1, new GameClientError(null, "network"));
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      expect(game.getState()).toMatchObject({ status: "error", retryable: true });
+      await game.retry();
+      expect(sent).toEqual([[], ["yes"], ["yes"]]);
+      expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 2 });
+    });
+
+    it("400 系のエラー code は fatal になり、retry しても何も送らない", async () => {
+      const { client, sent } = failingClient(1, new GameClientError("invalid_request", "bad"));
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      expect(game.getState()).toMatchObject({ status: "error", retryable: false });
+      await game.retry();
+      expect(sent).toHaveLength(2);
+      expect(game.getState()).toMatchObject({ status: "error", retryable: false });
+    });
+
+    it("loading 中の answer は無視される", async () => {
+      const { client, sent } = failingClient(99, new GameClientError(null, "x"));
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      const first = game.answer("yes");
+      expect(game.getState().status).toBe("loading");
+      await game.answer("no");
+      await first;
+      expect(sent).toEqual([[], ["yes"]]);
+    });
+  });
+
   describe("back", () => {
     it("リクエストなしで直前の Question に戻り、前の Answer を選択済みにする", async () => {
       const { client, calls } = stubClient();

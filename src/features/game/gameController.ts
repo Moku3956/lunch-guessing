@@ -26,7 +26,16 @@ export type GameState =
   | ({ status: "loading" } & Asked)
   | { status: "thinking"; maxQuestions: number; result: ResultResponse }
   | { status: "result"; maxQuestions: number; result: ResultResponse; choice: ChoiceState }
-  | { status: "error"; maxQuestions: number };
+  | {
+      status: "error";
+      maxQuestions: number;
+      /** true: 同じ Answer を再送できる。false: 最初からやり直すしかない。 */
+      retryable: boolean;
+      /** 失敗した送信の Answer。retry で同じものを再送する。 */
+      answers: SavedAnswer[];
+      /** 失敗時に表示していた Question（無ければ最初の送信の失敗）。 */
+      question?: Question;
+    };
 
 export type GameController = {
   getState(): GameState;
@@ -35,6 +44,7 @@ export type GameController = {
   answer(label: AnswerLabel): Promise<void>;
   /** gameId がある Result でだけ働く。送信中と決定後は無視する。 */
   choose(dishId: string): Promise<void>;
+  retry(): Promise<void>;
   /** 1つ前の Question に、リクエストなしで戻る。Question 1 では何もしない。 */
   back(): void;
   restart(): Promise<void>;
@@ -86,9 +96,12 @@ export function createGameController(
       await new Promise((resolve) => setTimeout(resolve, thinkingMs));
       if (gen !== generation) return;
       set({ status: "result", maxQuestions, result: response, choice: { status: "none" } });
-    } catch {
+    } catch (e) {
       if (gen !== generation) return;
-      set({ status: "error", maxQuestions });
+      // code があれば 400 系（クライアントのバグ）。code が無い（ネットワーク、5xx）なら再送できる。
+      const retryable = !(e instanceof GameClientError && e.code !== null);
+      const question = "question" in state ? state.question : undefined;
+      set({ status: "error", maxQuestions, retryable, answers, question });
     }
   }
 
@@ -122,6 +135,14 @@ export function createGameController(
       }
       if (gen !== generation || state.status !== "result") return;
       set({ ...state, choice });
+    },
+    async retry() {
+      if (state.status !== "error" || !state.retryable) return;
+      const { answers, question, maxQuestions } = state;
+      if (question) {
+        set({ status: "loading", question, answers, questionNumber: answers.length, maxQuestions });
+      }
+      await step(answers);
     },
     back() {
       if (state.status !== "asking" || state.answers.length === 0) return;

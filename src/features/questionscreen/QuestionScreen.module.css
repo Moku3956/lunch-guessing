@@ -166,12 +166,20 @@
   opacity: 0.6;
 }
 
-.restart {
+.errorActions {
   position: absolute;
   left: calc(var(--unit) * 28);
   top: calc(var(--unit) * 584);
-  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--unit) * 12);
   width: calc(var(--unit) * 346);
+}
+
+.retry,
+.restart {
+  box-sizing: border-box;
+  width: 100%;
   height: calc(var(--unit) * 64);
   border: 0;
   border-radius: calc(var(--unit) * 32);

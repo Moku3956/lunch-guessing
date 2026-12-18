@@ -61,3 +61,20 @@ describe("FakeGameClient（choice409）", () => {
     await expect(new FakeGameClient().choose("00000000-0000-4000-8000-000000000001", "curry")).resolves.toBeUndefined();
   });
 });
+
+describe("FakeGameClient（error シナリオ）", () => {
+  it("ある Answer の最初の送信だけ失敗し、同じ内容の再送は成功する", async () => {
+    const client = new FakeGameClient({ scenario: "error", latencyMs: 0 });
+    const answers: SavedAnswer[] = [];
+    let failures = 0;
+    for (let i = 0; i < 8; i++) {
+      const first = await client.step(answers).catch((e) => e);
+      const response = first instanceof Error ? (failures++, await client.step(answers)) : first;
+      if (first instanceof Error) expect(first).toBeInstanceOf(GameClientError);
+      if (response.type !== "question") throw new Error("question expected");
+      answers.push({ questionId: response.question.id, answer: "yes" });
+    }
+    expect(failures).toBe(1);
+    expect((await client.step(answers)).type).toBe("result");
+  });
+});
