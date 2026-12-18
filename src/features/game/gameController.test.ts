@@ -32,6 +32,24 @@ function stubClient() {
   return { client, calls };
 }
 
+/** 指定した呼び出し（0 始まり）だけ失敗する client。送られた answers を記録する。 */
+function failingClient(failAt: number, error: GameClientError) {
+  const sent: string[][] = [];
+  const client: GameClient = {
+    async step(answers) {
+      sent.push(answers.map((a) => a.answer));
+      if (sent.length - 1 === failAt) throw error;
+      return {
+        type: "question",
+        question: { id: `q${answers.length}`, text: `質問${answers.length}` },
+        maxQuestions: 8,
+      };
+    },
+    async choose() {},
+  };
+  return { client, sent };
+}
+
 describe("Game controller", () => {
   it("開始すると最初の Question を asking で表示する", async () => {
     const { client } = stubClient();
@@ -109,24 +127,6 @@ describe("Game controller", () => {
   });
 
   describe("送信の失敗", () => {
-    /** 指定した呼び出し（0 始まり）だけ失敗する client。送られた answers を記録する。 */
-    function failingClient(failAt: number, error: GameClientError) {
-      const sent: string[][] = [];
-      const client: GameClient = {
-        async step(answers) {
-          sent.push(answers.map((a) => a.answer));
-          if (sent.length - 1 === failAt) throw error;
-          return {
-            type: "question",
-            question: { id: `q${answers.length}`, text: `質問${answers.length}` },
-            maxQuestions: 8,
-          };
-        },
-        async choose() {},
-      };
-      return { client, sent };
-    }
-
     it("ネットワークエラーは retryable なエラーになり、retry で同じ Answer を再送する", async () => {
       const { client, sent } = failingClient(1, new GameClientError(null, "network"));
       const game = createGameController(client, { thinkingMs: 0 });
@@ -158,6 +158,93 @@ describe("Game controller", () => {
       await game.answer("no");
       await first;
       expect(sent).toEqual([[], ["yes"]]);
+    });
+  });
+
+  describe("送信の失敗（追加）", () => {
+    it("最初の送信が失敗したとき、retry を二重に呼んでも送るのは 1 回だけ", async () => {
+      const sent: number[] = [];
+      let fail = true;
+      const client: GameClient = {
+        async step(answers) {
+          sent.push(answers.length);
+          if (fail) {
+            fail = false;
+            throw new GameClientError(null, "network");
+          }
+          return { type: "question", question: { id: "q0", text: "質問" }, maxQuestions: 8 };
+        },
+        async choose() {},
+      };
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      expect(game.getState()).toMatchObject({ status: "error", retryable: true });
+      const first = game.retry();
+      const second = game.retry();
+      await Promise.all([first, second]);
+      expect(sent).toEqual([0, 0]);
+      expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 1 });
+    });
+
+    it("途中で失敗しても、失敗した送信の Question 番号と進捗を保つ", async () => {
+      const { client } = failingClient(2, new GameClientError(null, "network"));
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      await game.answer("no");
+      const s = game.getState();
+      expect(s).toMatchObject({ status: "error", retryable: true, questionNumber: 2 });
+      expect(progressOf(s)).toBe(2 / 8);
+    });
+
+    it("GameClientError 以外の例外は fatal として扱う", async () => {
+      const client: GameClient = {
+        async step(answers) {
+          if (answers.length === 1) throw new TypeError("parse bug");
+          return { type: "question", question: { id: "q0", text: "質問" }, maxQuestions: 8 };
+        },
+        async choose() {},
+      };
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      expect(game.getState()).toMatchObject({ status: "error", retryable: false });
+    });
+  });
+
+  describe("restart", () => {
+    it("購読者に idle への変化がすぐ届く", async () => {
+      const { client } = failingClient(1, new GameClientError("invalid_request", "bad"));
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      await game.answer("yes");
+      expect(game.getState().status).toBe("error");
+      const seen: string[] = [];
+      game.subscribe((s) => seen.push(s.status));
+      const pending = game.restart();
+      expect(seen).toEqual(["idle"]);
+      await pending;
+    });
+
+    it("restart の前に出した送信の応答が、restart のあとに届いても無視する", async () => {
+      const resolvers: ((r: StepResponse) => void)[] = [];
+      const client: GameClient = {
+        step: (answers) =>
+          answers.length === 0 && resolvers.length === 0
+            ? Promise.resolve({ type: "question", question: { id: "q0", text: "質問" }, maxQuestions: 8 })
+            : new Promise((resolve) => resolvers.push(resolve)),
+        async choose() {},
+      };
+      const game = createGameController(client, { thinkingMs: 0 });
+      await game.start();
+      const stale = game.answer("yes");
+      const fresh = game.restart();
+      resolvers[0]({ type: "question", question: { id: "stale", text: "古い" }, maxQuestions: 8 });
+      await stale;
+      expect(game.getState().status).toBe("idle");
+      resolvers[1]({ type: "question", question: { id: "q0", text: "質問" }, maxQuestions: 8 });
+      await fresh;
+      expect(game.getState()).toMatchObject({ status: "asking", questionNumber: 1, question: { id: "q0" } });
     });
   });
 

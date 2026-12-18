@@ -1,7 +1,7 @@
-import type { AnswerLabel, ResultResponse, SavedAnswer } from "@/schemas/game";
+import type { AnswerLabel, QuestionResponse, ResultResponse, SavedAnswer } from "@/schemas/game";
 import { GameClientError, type GameClient } from "./gameClient";
 
-export type Question = { id: string; text: string };
+export type Question = QuestionResponse["question"];
 
 /** 質問画面に出す共通の情報。Question 番号と進捗は answers から導く。 */
 type Asked = {
@@ -35,6 +35,8 @@ export type GameState =
       answers: SavedAnswer[];
       /** 失敗時に表示していた Question（無ければ最初の送信の失敗）。 */
       question?: Question;
+      /** 失敗した送信のときに表示していた Question 番号。進捗バーと見出しに使う。 */
+      questionNumber?: number;
     };
 
 export type GameController = {
@@ -98,10 +100,11 @@ export function createGameController(
       set({ status: "result", maxQuestions, result: response, choice: { status: "none" } });
     } catch (e) {
       if (gen !== generation) return;
-      // code があれば 400 系（クライアントのバグ）。code が無い（ネットワーク、5xx）なら再送できる。
-      const retryable = !(e instanceof GameClientError && e.code !== null);
+      // code が無い GameClientError（ネットワーク、5xx）だけ再送できる。それ以外は fatal。
+      const retryable = e instanceof GameClientError && e.code === null;
       const question = "question" in state ? state.question : undefined;
-      set({ status: "error", maxQuestions, retryable, answers, question });
+      const questionNumber = "questionNumber" in state ? state.questionNumber : undefined;
+      set({ status: "error", maxQuestions, retryable, answers, question, questionNumber });
     }
   }
 
@@ -139,9 +142,12 @@ export function createGameController(
     async retry() {
       if (state.status !== "error" || !state.retryable) return;
       const { answers, question, maxQuestions } = state;
-      if (question) {
-        set({ status: "loading", question, answers, questionNumber: answers.length, maxQuestions });
-      }
+      // 最初の送信の失敗では Question が無いので idle に戻す。どちらも loading 相当で、二重タップを防ぐ。
+      set(
+        question
+          ? { status: "loading", question, answers, questionNumber: answers.length, maxQuestions }
+          : { status: "idle" },
+      );
       await step(answers);
     },
     back() {
@@ -159,7 +165,7 @@ export function createGameController(
     restart() {
       generation += 1;
       asked = [];
-      state = { status: "idle" };
+      set({ status: "idle" });
       return step([]);
     },
   };
@@ -169,6 +175,8 @@ export function createGameController(
 export function progressOf(state: GameState): number {
   if (state.status === "idle") return 0;
   if (state.status === "thinking" || state.status === "result") return 1;
-  if (state.status === "error") return 0;
+  if (state.status === "error") {
+    return state.questionNumber === undefined ? 0 : Math.min(state.questionNumber / state.maxQuestions, 1);
+  }
   return Math.min(state.questionNumber / state.maxQuestions, 1);
 }
