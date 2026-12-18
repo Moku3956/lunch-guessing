@@ -1,5 +1,4 @@
 import { Noto_Emoji, Zen_Maru_Gothic } from "next/font/google";
-import Link from "next/link";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
 import styles from "./ResultScreen.module.css";
@@ -16,21 +15,28 @@ const notoEmoji = Noto_Emoji({
   display: "swap",
 });
 
-const dishes = [
-  { name: "テスト料理1", medal: "🥇", color: "#b88b22" },
-  { name: "テスト料理2", medal: "🥈", color: "#84919b" },
-  { name: "テスト料理3", medal: "🥉", color: "#b47747" },
+const MEDALS = [
+  { medal: "🥇", color: "#b88b22" },
+  { medal: "🥈", color: "#84919b" },
+  { medal: "🥉", color: "#b47747" },
 ];
 
-export default function ResultScreen() {
+type Props = {
+  dishes: { id: string; name: string; match: number }[];
+  onRestart: () => void;
+};
+
+export default function ResultScreen({ dishes, onRestart }: Props) {
   return (
     <main className={styles.viewport}>
       <div className={`${styles.frame} ${zenMaruGothic.className}`}>
         <Background variant="question" />
         <div className={styles.content}>
           <ol className={styles.dishes} aria-label="おすすめ3品" role="list">
-            {dishes.map(({ name, medal, color }, index) => (
-              <li key={name} className={styles.card}>
+            {dishes.map(({ id, name, match }, index) => {
+              const { medal, color } = MEDALS[index];
+              return (
+              <li key={id} className={styles.card}>
                 <div className={styles.dishDetails}>
                   <span
                     className={`${styles.medal} ${notoEmoji.className}`}
@@ -42,14 +48,15 @@ export default function ResultScreen() {
                   </span>
                   <span className={styles.dishName}>{name}</span>
                 </div>
-                <div className={styles.imagePlaceholder} aria-hidden="true" />
+                <span className={styles.match}>{match}%</span>
               </li>
-            ))}
+              );
+            })}
           </ol>
           <div className={styles.comment}>
             <p className={styles.bubble}>
-              <span>今夜はこれで</span>
-              <span>決まりかな？</span>
+              <span>こんなのは</span>
+              <span>どうかな？</span>
             </p>
             <div className={styles.characterSlot}>
               <div className={styles.characterPosition}>
@@ -57,9 +64,9 @@ export default function ResultScreen() {
               </div>
             </div>
           </div>
-          <Link className={styles.retry} href="/question">
+          <button className={styles.retry} type="button" onClick={onRestart}>
             もう一回
-          </Link>
+          </button>
         </div>
       </div>
     </main>

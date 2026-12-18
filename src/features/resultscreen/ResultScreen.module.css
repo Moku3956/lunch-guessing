@@ -81,18 +81,9 @@
   font-size: calc(var(--unit) * 26);
 }
 
-.imagePlaceholder {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: calc(var(--unit) * 96);
-  aspect-ratio: 1;
-  border: var(--unit) dashed #c5d3af;
-  border-radius: calc(var(--unit) * 16);
-  background: #f6f8f1;
-}
-
-.card:first-child .imagePlaceholder {
-  background: #f8fbf0;
+.match {
+  font-size: calc(var(--unit) * 32);
+  line-height: 1.2;
 }
 
 .comment {
@@ -147,6 +138,9 @@
 }
 
 .retry {
+  border: 0;
+  font-family: inherit;
+  font-weight: 700;
   display: flex;
   flex-shrink: 0;
   align-items: center;
