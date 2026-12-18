@@ -18,7 +18,7 @@ export default function TitlePage() {
         <div className={styles.content}>
           <h1 className={styles.title}>
             <span className={styles.dinner}>晩御飯</span>
-            <span className={styles.name}>アキネーター（仮）</span>
+            <span className={styles.name}>アキネーター</span>
           </h1>
           <Character />
           <Link className={styles.startButton} href="/play">
