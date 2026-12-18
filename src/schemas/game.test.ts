@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../data/dishes.ts";
 import { MAX_QUESTIONS } from "../engine/akinator.ts";
 import { playStep } from "../server/usecases/game.ts";
-import { createTestStore } from "../server/store/test-store.ts";
+import { createTestStore } from "../server/infrastructure/test-store.ts";
 import { resultResponseSchema, questionResponseSchema, stepResponseSchema } from "./game.ts";
 
 const dish = (match: number) => ({ id: "a", name: "A", match });

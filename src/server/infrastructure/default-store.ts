@@ -1,4 +1,4 @@
-import { createDbClient } from "../db/client.ts";
+import { createDbClient } from "./db/client.ts";
 import { createLibsqlGameStore } from "./libsql-game-store.ts";
 import type { GameStore } from "./game-store.ts";
 

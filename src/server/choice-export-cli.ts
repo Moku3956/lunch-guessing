@@ -2,11 +2,11 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { createDbClient } from "./db/client.ts";
-import { exportChoices } from "./choice-export.ts";
+import { createDbClient } from "./infrastructure/db/client.ts";
+import { exportChoices } from "./usecases/choice-export.ts";
 import { choiceFileName, isInside } from "./choice-export-cli-lib.ts";
-import { MODEL_PATH, readModel } from "./store/model-file.ts";
-import { createLibsqlGameStore } from "./store/libsql-game-store.ts";
+import { MODEL_PATH, readModel } from "./infrastructure/model-file.ts";
+import { createLibsqlGameStore } from "./infrastructure/libsql-game-store.ts";
 
 const USAGE = `使い方: pnpm export-choices --out <リポジトリ外のディレクトリ> [--model <path>]`;
 

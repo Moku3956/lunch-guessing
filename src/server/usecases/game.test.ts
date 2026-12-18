@@ -3,8 +3,8 @@ import { QUESTIONS } from "../../data/dishes.ts";
 import { MAX_QUESTIONS } from "../../engine/akinator.ts";
 import type { AnswerLabel, StepRequest } from "../../schemas/game.ts";
 import { playStep, type StepRejection } from "./game.ts";
-import type { GameStore } from "../store/game-store.ts";
-import { createTestStore } from "../store/test-store.ts";
+import type { GameStore } from "../infrastructure/game-store.ts";
+import { createTestStore } from "../infrastructure/test-store.ts";
 
 let store: GameStore;
 

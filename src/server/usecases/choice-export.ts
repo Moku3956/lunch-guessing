@@ -1,4 +1,4 @@
-import type { GameStore } from "./store/game-store.ts";
+import type { GameStore } from "../infrastructure/game-store.ts";
 
 export interface ChoiceExport {
   /** Training 形式の JSONL（1 行 1 Choice、末尾改行つき）。新しい Choice がなければ空文字。 */

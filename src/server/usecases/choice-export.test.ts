@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DISHES, QUESTIONS } from "../data/dishes.ts";
-import { modelSchema } from "../schemas/model.ts";
+import { DISHES, QUESTIONS } from "../../data/dishes.ts";
+import { modelSchema } from "../../schemas/model.ts";
 import { exportChoices } from "./choice-export.ts";
-import { createTestStore } from "./store/test-store.ts";
-import { train } from "./training.ts";
+import { createTestStore } from "../infrastructure/test-store.ts";
+import { train } from "../../engine/training.ts";
 
 const [q1, q2] = QUESTIONS.map((q) => q.id);
 const [d1, d2, d3] = DISHES.map((d) => d.id);

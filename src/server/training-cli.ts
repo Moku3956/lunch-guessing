@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import { isDeepStrictEqual, parseArgs } from "node:util";
-import { modelSchema } from "../schemas/model.ts";
-import { MODEL_PATH, readModel } from "./store/model-file.ts";
-import { train, type TrainingFile } from "./training.ts";
+import { parseArgs } from "node:util";
+import type { TrainingFile } from "../engine/training.ts";
+import { MODEL_PATH } from "./infrastructure/model-file.ts";
+import { trainModel } from "./usecases/train-model.ts";
 
 const USAGE = `使い方: pnpm train <ファイルまたはディレクトリ>... [--model <path>] [--last-choice-id <n>]`;
 
@@ -46,10 +46,13 @@ for (const path of positionals.flatMap(collect)) {
   files.push({ name, content: readFileSync(path, "utf8") });
 }
 
-const model = readModel(values.model) ?? modelSchema.parse({});
-const result = train(model, files, { date: new Date().toISOString().slice(0, 10) });
+const result = trainModel(files, {
+  modelPath: values.model,
+  date: new Date().toISOString().slice(0, 10),
+  lastChoiceId,
+});
 
-if ("errors" in result) {
+if (!result.ok) {
   for (const e of result.errors) {
     console.error(`${e.file}${e.line ? `:${e.line}` : ""}: ${e.message}`);
   }
@@ -57,13 +60,7 @@ if ("errors" in result) {
   process.exit(1);
 }
 
-const next = lastChoiceId === undefined ? result.model : { ...result.model, lastExportedChoiceId: lastChoiceId };
-// 欠けているファイルは空モデルとして比べる。変化がなければ書かない（Action が空の PR を作らないように）。
-if (isDeepStrictEqual(next, model)) {
-  console.log("モデルに変更はありません");
-} else {
-  writeFileSync(values.model, JSON.stringify(next, null, 2) + "\n");
-}
+if (!result.changed) console.log("モデルに変更はありません");
 
 if (result.accuracy.length === 0) {
   console.log("新しいファイルはありません");

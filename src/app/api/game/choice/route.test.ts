@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getStore } from "../../../../server/store/default-store.ts";
-import type { GameStore } from "../../../../server/store/game-store.ts";
-import { createTestStore } from "../../../../server/store/test-store.ts";
+import { getStore } from "../../../../server/infrastructure/default-store.ts";
+import type { GameStore } from "../../../../server/infrastructure/game-store.ts";
+import { createTestStore } from "../../../../server/infrastructure/test-store.ts";
 import { errorResponseSchema } from "../../../../schemas/game.ts";
 import { POST } from "./route.ts";
 
-vi.mock("../../../../server/store/default-store.ts", () => ({ getStore: vi.fn() }));
+vi.mock("../../../../server/infrastructure/default-store.ts", () => ({ getStore: vi.fn() }));
 
 describe("POST /api/game/choice", () => {
   it("returns an invalid_request error body for malformed JSON", async () => {

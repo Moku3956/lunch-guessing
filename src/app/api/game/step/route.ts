@@ -1,6 +1,6 @@
 import { stepRequestSchema } from "../../../../schemas/game.ts";
 import { playStep, type StepRejection } from "../../../../server/usecases/game.ts";
-import { getStore } from "../../../../server/store/default-store.ts";
+import { getStore } from "../../../../server/infrastructure/default-store.ts";
 import { errorResponse, parseBody } from "../http.ts";
 
 function rejectionResponse(rejection: StepRejection): Response {

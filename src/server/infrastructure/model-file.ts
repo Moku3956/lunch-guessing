@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DISHES } from "../../data/dishes.ts";
 import { mergeModel } from "../../engine/model.ts";
@@ -12,6 +12,11 @@ export const MODEL_PATH = join(process.cwd(), "src", "data", "model.json");
 export function readModel(path: string = MODEL_PATH): Model | null {
   if (!existsSync(path)) return null;
   return modelSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+}
+
+/** モデルファイルを書く（整形した JSON、末尾改行つき）。 */
+export function writeModel(path: string, model: Model): void {
+  writeFileSync(path, JSON.stringify(model, null, 2) + "\n");
 }
 
 /** ゲーム API が使う Dish 一覧。モデルファイルが無ければシードをそのまま返す。 */

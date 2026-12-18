@@ -1,9 +1,9 @@
 import { createClient, type Client } from "@libsql/client";
 import { beforeEach, describe, expect, it } from "vitest";
-import { runMigrations } from "../db/migrate.ts";
+import { runMigrations } from "../infrastructure/db/migrate.ts";
 import { recordChoice } from "./game.ts";
-import { createLibsqlGameStore } from "../store/libsql-game-store.ts";
-import type { GameStore } from "../store/game-store.ts";
+import { createLibsqlGameStore } from "../infrastructure/libsql-game-store.ts";
+import type { GameStore } from "../infrastructure/game-store.ts";
 
 let client: Client;
 let store: GameStore;

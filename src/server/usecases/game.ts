@@ -1,8 +1,8 @@
 import { QUESTIONS } from "../../data/dishes.ts";
 import { MAX_QUESTIONS, stepGame } from "../../engine/akinator.ts";
-import { findAnswerProblems, toAnswerHistory } from "../answers.ts";
-import { getDishes } from "../store/model-file.ts";
-import type { GameStore } from "../store/game-store.ts";
+import { findAnswerProblems, toAnswerHistory } from "../../engine/answers.ts";
+import { getDishes } from "../infrastructure/model-file.ts";
+import type { GameStore } from "../infrastructure/game-store.ts";
 import type { ChoiceRequest, StepRequest, StepResponse } from "../../schemas/game.ts";
 
 /**

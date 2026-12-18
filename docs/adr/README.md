@@ -25,4 +25,4 @@
 | [0010](0010-separate-frontend-directories.md) | フロントエンドを app・components・features に分ける | 承認済み |
 | [0011](0011-separate-schemas-and-server-directories.md) | 通信の形を schemas、サーバーの処理を server に置く | 承認済み |
 | [0012](0012-collect-choices-and-train-incrementally.md) | プレイヤーの選択を集め、定期実行で少しずつ学習する | 承認済み |
-| [0013](0013-separate-routes-usecases-and-store.md) | route・ユースケース・ドメイン・store の役割を分ける | 承認済み |
+| [0013](0013-separate-routes-usecases-domain-and-infrastructure.md) | 入口・ユースケース・ドメイン・インフラの役割を分ける | 承認済み |

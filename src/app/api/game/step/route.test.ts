@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { QUESTIONS } from "../../../../data/dishes.ts";
 import { MAX_QUESTIONS } from "../../../../engine/akinator.ts";
-import { getStore } from "../../../../server/store/default-store.ts";
+import { getStore } from "../../../../server/infrastructure/default-store.ts";
 import { errorResponseSchema } from "../../../../schemas/game.ts";
 import { POST } from "./route.ts";
 
-vi.mock("../../../../server/store/default-store.ts", () => ({ getStore: vi.fn() }));
+vi.mock("../../../../server/infrastructure/default-store.ts", () => ({ getStore: vi.fn() }));
 
 describe("POST /api/game/step", () => {
   it("returns an invalid_request error body for malformed JSON", async () => {

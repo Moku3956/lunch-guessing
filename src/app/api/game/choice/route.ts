@@ -1,6 +1,6 @@
 import { choiceRequestSchema, type ChoiceRequest } from "../../../../schemas/game.ts";
 import { recordChoice, type ChoiceRejection } from "../../../../server/usecases/game.ts";
-import { getStore } from "../../../../server/store/default-store.ts";
+import { getStore } from "../../../../server/infrastructure/default-store.ts";
 import { errorResponse, parseBody } from "../http.ts";
 
 function rejectionResponse(rejection: ChoiceRejection, { gameId, dishId }: ChoiceRequest): Response {

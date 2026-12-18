@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import { runMigrations } from "../db/migrate.ts";
+import { runMigrations } from "./db/migrate.ts";
 import { createLibsqlGameStore } from "./libsql-game-store.ts";
 import type { GameStore } from "./game-store.ts";
 
