@@ -50,23 +50,6 @@ const mapUrl = (name: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
 const recipeUrl = (name: string) => `https://cookpad.com/jp/search/${encodeURIComponent(name)}`;
 
-export default function ResultScreen({
-  dishes,
-  canChoose,
-  isRandomPick,
-  sillyAnswer,
-  choice,
-  onChoose,
-  onRestart,
-}: Props) {
-  const locked = choice.status === "sending" || choice.status === "chosen";
-  const chosenId = choice.status === "chosen" ? choice.dishId : null;
-  const [guesserFirstLine, guesserSecondLine]: [string, string] =
-    choice.status === "none" && sillyAnswer
-      ? [SILLY_ANSWER_LINES[sillyAnswer], "この中からどう？"]
-      : isRandomPick && choice.status === "none"
-        ? GUESSER_LINES.randomPick
-        : GUESSER_LINES[choice.status];
 function DishLinks({ name }: { name: string }) {
   return (
     <>
@@ -155,10 +138,14 @@ export default function ResultScreen(props: Props) {
   );
 }
 
-function Recommendations({ dishes, canChoose, isRandomPick, choice, onChoose }: Props) {
+function Recommendations({ dishes, canChoose, isRandomPick, sillyAnswer, choice, onChoose }: Props) {
   const locked = choice.status === "sending" || choice.status === "chosen";
-  const [guesserFirstLine, guesserSecondLine] =
-    isRandomPick && choice.status === "none" ? GUESSER_LINES.randomPick : GUESSER_LINES[choice.status];
+  const [guesserFirstLine, guesserSecondLine]: [string, string] =
+    choice.status === "none" && sillyAnswer
+      ? [SILLY_ANSWER_LINES[sillyAnswer], "この中からどう？"]
+      : isRandomPick && choice.status === "none"
+        ? GUESSER_LINES.randomPick
+        : GUESSER_LINES[choice.status];
   return (
     <>
       <ol className={styles.dishes} aria-label="おすすめ3品" role="list">
