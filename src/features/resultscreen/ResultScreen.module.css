@@ -132,10 +132,6 @@
   cursor: default;
 }
 
-.chosen .choose:disabled {
-  background: #5d8a3a;
-}
-
 .comment {
   display: flex;
   align-items: center;
@@ -187,7 +183,7 @@
   left: calc(var(--unit) * -12);
 }
 
-.retry {
+.actionButton {
   border: 0;
   font-family: inherit;
   font-weight: 700;
@@ -203,4 +199,81 @@
   font-size: calc(var(--unit) * 20);
   line-height: 1.5;
   text-decoration: none;
+}
+
+.decision {
+  padding-top: min(7svh, calc(var(--unit) * 64));
+}
+
+.decisionCard {
+  --character-width: min(22svh, calc(var(--unit) * 208));
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: min(52svh, calc(var(--unit) * 454));
+  padding: calc(var(--unit) * 20);
+  border-radius: calc(var(--unit) * 32);
+  background: #fff;
+  box-shadow: inset 0 0 0 calc(var(--unit) * 2) #beda83, 0 8px 24px #29432c12;
+  text-align: center;
+}
+
+.label {
+  padding: calc(var(--unit) * 6) calc(var(--unit) * 16);
+  border-radius: 2em;
+  background: #f0f7dc;
+  font-size: calc(var(--unit) * 17);
+}
+
+.decisionName {
+  margin: 0;
+  font-size: calc(var(--unit) * 38);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.score {
+  color: #507634;
+  font-size: calc(var(--unit) * 20);
+}
+
+.decisionCard .actions {
+  margin-top: calc(var(--unit) * 12);
+}
+
+.decision .actionButton {
+  gap: 0.5em;
+  margin-top: min(4svh, calc(var(--unit) * 32));
+  cursor: pointer;
+}
+
+.feedback {
+  min-height: 1.5em;
+  font-size: calc(var(--unit) * 14);
+  text-align: center;
+}
+
+.decision .actionButton:last-child {
+  margin-top: 0;
+  background: #fff;
+  color: #29432c;
+  box-shadow: inset 0 0 0 calc(var(--unit) * 2) #29432c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .decision {
+    animation: reveal 450ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
