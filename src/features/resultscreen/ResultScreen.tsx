@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Noto_Emoji, Zen_Maru_Gothic } from "next/font/google";
 import Background from "@/components/Background";
 import Character from "@/components/Character";
-import type { ChoiceState } from "@/features/game/gameController";
+import { SILLY_ANSWER_LINES, type ChoiceState, type SillyAnswer } from "@/features/game/gameController";
 import type { ResultResponse } from "@/schemas/game";
 import styles from "./ResultScreen.module.css";
 
@@ -30,6 +30,8 @@ type Props = {
   canChoose: boolean;
   /** 決めきれずランダムに選んだ Result。Match % は意味がないので出さない。 */
   isRandomPick: boolean;
+  /** すべて「はい」またはすべて「どちらでも」で終わったときのツッコミ種別。 */
+  sillyAnswer?: SillyAnswer;
   choice: ChoiceState;
   onChoose: (dishId: string) => void;
   onRestart: () => void;
@@ -136,10 +138,14 @@ export default function ResultScreen(props: Props) {
   );
 }
 
-function Recommendations({ dishes, canChoose, isRandomPick, choice, onChoose }: Props) {
+function Recommendations({ dishes, canChoose, isRandomPick, sillyAnswer, choice, onChoose }: Props) {
   const locked = choice.status === "sending" || choice.status === "chosen";
-  const [guesserFirstLine, guesserSecondLine] =
-    isRandomPick && choice.status === "none" ? GUESSER_LINES.randomPick : GUESSER_LINES[choice.status];
+  const [guesserFirstLine, guesserSecondLine]: [string, string] =
+    choice.status === "none" && sillyAnswer
+      ? [SILLY_ANSWER_LINES[sillyAnswer], "この中からどう？"]
+      : isRandomPick && choice.status === "none"
+        ? GUESSER_LINES.randomPick
+        : GUESSER_LINES[choice.status];
   return (
     <>
       <ol className={styles.dishes} aria-label="おすすめ3品" role="list">

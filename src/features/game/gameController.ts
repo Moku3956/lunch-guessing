@@ -25,7 +25,7 @@ export type GameState =
   | ({ status: "asking" } & Asked)
   | ({ status: "loading" } & Asked)
   | { status: "thinking"; maxQuestions: number; result: ResultResponse }
-  | { status: "result"; maxQuestions: number; result: ResultResponse; choice: ChoiceState }
+  | { status: "result"; maxQuestions: number; answers: SavedAnswer[]; result: ResultResponse; choice: ChoiceState }
   | {
       status: "error";
       maxQuestions: number;
@@ -97,7 +97,7 @@ export function createGameController(
       set({ status: "thinking", maxQuestions, result: response });
       await new Promise((resolve) => setTimeout(resolve, thinkingMs));
       if (gen !== generation) return;
-      set({ status: "result", maxQuestions, result: response, choice: { status: "none" } });
+      set({ status: "result", maxQuestions, answers, result: response, choice: { status: "none" } });
     } catch (e) {
       if (gen !== generation) return;
       // code が無い GameClientError（ネットワーク、5xx）だけ再送できる。それ以外は fatal。
@@ -179,4 +179,32 @@ export function progressOf(state: GameState): number {
     return state.questionNumber === undefined ? 0 : Math.min(state.questionNumber / state.maxQuestions, 1);
   }
   return Math.min(state.questionNumber / state.maxQuestions, 1);
+}
+
+/** 同じ回答ばかり続いたときにツッコミを出すまでの連続回数。 */
+export const SILLY_ANSWER_THRESHOLD = 4;
+
+export type SillyAnswer = "yes" | "neither";
+
+export const SILLY_ANSWER_LINES: Record<SillyAnswer, string> = {
+  yes: "あなたYesマン？？",
+  neither: "あらあんた優柔不断やなー",
+};
+
+/** ここまでの回答がすべて「はい」またはすべて「どちらでも」なら、その種別を返す。 */
+export function sillyAnswerOf(answers: readonly SavedAnswer[]): SillyAnswer | null {
+  if (answers.length < SILLY_ANSWER_THRESHOLD) return null;
+  const first = answers[0].answer;
+  if (first !== "yes" && first !== "neither") return null;
+  return answers.every((a) => a.answer === first) ? first : null;
+}
+
+/** 質問画面でキャラクターが右につぶやく一言を返す。 */
+export function remarkOf(answers: readonly SavedAnswer[]): string | undefined {
+  const last = answers.at(-1);
+  if ((last?.questionId === "q_junk" || last?.questionId === "q_garlic") && last.answer === "yes") {
+    return "ニンニクいれますか？";
+  }
+  const silly = sillyAnswerOf(answers);
+  return silly ? SILLY_ANSWER_LINES[silly] : undefined;
 }

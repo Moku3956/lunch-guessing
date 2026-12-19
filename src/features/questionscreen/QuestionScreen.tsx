@@ -32,6 +32,7 @@ type Props = {
   progress: number;
   questionNumber?: number;
   text?: string;
+  remark?: string;
   selected?: AnswerLabel;
   onAnswer?: (label: AnswerLabel) => void;
   onRetry?: () => void;
@@ -44,6 +45,7 @@ export default function QuestionScreen({
   progress,
   questionNumber,
   text,
+  remark,
   selected,
   onAnswer,
   onRetry,
@@ -84,6 +86,11 @@ export default function QuestionScreen({
               <Character variant="question" />
             </div>
           </div>
+          {showAnswers && remark && (
+            <p className={styles.remark} aria-live="polite">
+              {remark}
+            </p>
+          )}
           {showAnswers && (
             <div className={styles.answers}>
               {ANSWER_LABELS.map((label) => (
