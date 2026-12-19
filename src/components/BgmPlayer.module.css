@@ -1,0 +1,27 @@
+.toggle {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid #29432c;
+  border-radius: 50%;
+  background: rgba(242, 247, 228, 0.92);
+  color: #29432c;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(41, 67, 44, 0.15);
+  transition: background-color 120ms, transform 120ms;
+}
+
+.toggle:hover {
+  background: #e5f0ca;
+}
+
+.toggle:active {
+  transform: scale(0.94);
+}
